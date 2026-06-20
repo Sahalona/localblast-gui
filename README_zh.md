@@ -2,34 +2,24 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
-LocalBLAST-GUI 是一个使用 Python 标准库 `tkinter` 开发的桌面端图形用户界面（GUI）程序。它为 NCBI BLAST+ 命令行工具提供了完整且易用的界面封装，使用户能够在单个程序中完成本地数据库构建、序列比对、结果解析及可视化展现的完整工作流程。
-
-本程序在本地运行并调用已安装的 NCBI BLAST+ 工具。在使用本程序之前，请确保您的计算机中已成功安装了 NCBI BLAST+。
+LocalBLAST-GUI 是一个专为简化本地序列比对和引物特异性评估而设计的桌面端图形界面应用程序。它将 NCBI BLAST+ 命令行工具集成于直观的图形化界面中，帮助研究人员轻松构建自定义本地序列数据库、运行快速比对并进行可视化结果分析。
 
 ---
 
-## 主要功能
+## 实际应用与核心功能目的
 
-### 1. 数据库构建与序列导入
-*   **数据库构建**：支持直接从 FASTA 序列文件（核酸或蛋白）构建本地 BLAST 数据库，并可自定义数据库名称。
-*   **项目内默认存储**：默认在当前项目目录下创建 `local_blast_dbs` 文件夹，偏好配置文件 `config.json` 默认保存在该文件夹内（即 `local_blast_dbs/config.json`），并包含自动生成的 `.gitignore` 避免仓库被数据库文件污染。
-*   **写权限安全回退**：若项目根目录无写入权限（`PermissionError`），程序会自动回退到系统临时 `temp` 目录继续执行，并向日志输出 INFO 通知。
-*   **灵活的序列输入**：支持在文本框粘贴序列，或点击导入按钮从外部 FASTA 文件追加载入，导入时会自动校验换行防止重合。
+### 1. 构建与管理本地数据库
+*   **自定义序列建库**：支持直接从您的 FASTA 序列文件（核酸或蛋白）快速构建本地 BLAST 数据库。非常适合在本地分析私有基因组、特定区域或自定义转录组，无需将敏感数据上传至公共服务器。
+*   **持久化项目管理**：自动在项目目录下组织和保存您的本地数据库，方便您随时对自定义数据库重新运行检索。
 
-### 2. 参数控制与防错智能锁定
-*   **参数配置**：可自由配置 E-value 阈值、最大目标序列数、字长（Word Size）以及得分矩阵。
-*   **防错机制**：运行 `blastn`（核酸比对）时，自动锁定并禁用得分矩阵下拉框，防止输入不支持的参数导致运行报错。
+### 2. 引物特异性与可用性评估（短序列/引物模式）
+*   **物理指标预测**：输入引物或短序列时，自动计算 GC 含量、退火熔解温度 (Tm)、3' 端 GC 夹子强度及自互补二聚体形成风险。
+*   **全基因组特异性校验**：结合 BLAST 比对结果与物理参数，全面评估非特异性扩增风险。分析精确到 HSP（比对匹配片段）级别，指出其在染色体或 Scaffold 上的具体错配位置，从而精准判断引物是否可用。
 
-### 3. 直观图形可视化
-*   **比对摘要画布 (Canvas)**：以彩色条带形式直观呈现 HSP（高分匹配片段）的位置和范围，并根据比对得分进行颜色编码。
-*   **缩放与滚动**：支持通过 `Ctrl + 鼠标滚轮` 在 20% 到 1000% 之间动态缩放画布，支持标准纵向滚动与按住 `Shift` 进行横向滚动平移。
-
-### 4. 细节优化与偏好保存
-*   **所有 Label/对话框均可被选中复制**：界面所有的提示文本和弹出的对话框均支持鼠标选中，方便快捷拷贝。
-*   **全功能右键菜单**：文本输入框支持完整的右键上下文菜单（剪切、复制、粘贴、全选、删除、撤销、重做）和键盘撤销/重做快捷键（`Ctrl+Z`, `Ctrl+Y`）。
-*   **Hit 表格自然排序**：结果列表表头支持名称自然字母数字排序（如 1, 2, 3... 10, 11），而非字典顺序。
-*   **原始输出载入**：支持直接从外部导入原始的双对比对 BLAST 报告文件（`-outfmt 0` 格式），在结果页中即时呈现图形摘要分布、对齐细节并支持过滤和导出。
-*   **配置持久化**：自动将语言偏好、日志级别等设置持久化保存至 `local_blast_dbs/config.json`。
+### 3. 直观的可视化与比对分析
+*   **交互式彩色匹配图**：将高分匹配片段（HSP）渲染为彩色直观条带，支持使用 Ctrl + 鼠标滚轮在 20% 到 1000% 之间动态缩放和多向滚动，轻松查看密集比对。
+*   **多层级对齐详情聚合**：支持在不同尺度下查看比对细节。点击序列根节点可查看该序列在全基因组的所有匹配细节；点击基因/染色体节点可查看该靶标上的所有对齐结果；点击 HSP 节点可查看具体的碱基对齐。
+*   **导入外部原始结果**：支持直接载入外部运行产生的原始双对比对 BLAST 报告（`-outfmt 0` 格式），在界面中即时重建对应的图形分布、对齐详情及特异性报告。
 
 ---
 
@@ -42,7 +32,7 @@ LocalBLAST-GUI 是一个使用 Python 标准库 `tkinter` 开发的桌面端图�
     *   访问 NCBI BLAST+ 官方 FTP 服务器：[NCBI LATEST Executables](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/)
     *   下载对应的 Windows 安装程序（例如 `ncbi-blast-2.16.0+-x64-win64.exe`）。
 2.  **运行安装程序**：
-    *   双击下载的安装程序，按照向导完成安装。默认安装路径通常为 `C:\Program Files\NCBI\blast-2.16.0+`。
+    *   按照向导完成安装。默认安装路径通常为 `C:\Program Files\NCBI\blast-2.16.0+`。
 3.  **配置系统环境变量 (PATH)**：
     *   在开始菜单中搜索并打开 **编辑系统环境变量**。
     *   在弹出的系统属性窗口中，点击底部的 **环境变量...** 按钮。
@@ -50,42 +40,29 @@ LocalBLAST-GUI 是一个使用 Python 标准库 `tkinter` 开发的桌面端图�
     *   点击 **新建**，并输入您的 BLAST 安装目录下的 `bin` 目录路径（例如 `C:\Program Files\NCBI\blast-2.16.0+\bin`）。
     *   点击 **确定** 保存修改并关闭所有对话框。
 4.  **验证安装**：
-    *   打开一个新的命令提示符（cmd）窗口，输入：
-        ```cmd
-        blastn -version
-        ```
-    *   若正常输出版本号，则说明安装与配置成功。
+    *   打开一个新的命令提示符（cmd）窗口，输入 `blastn -version`，能正常输出版本号即安装成功。
 
 ### 2. macOS 系统安装
-*   **方法 A：使用 Homebrew（推荐）**：
-    *   打开终端（Terminal）并运行：
-        ```bash
-        brew install blast
-        ```
-*   **方法 B：安装 DMG 包**：
-    *   从 NCBI BLAST+ FTP 服务器下载 macOS 专用的 `.dmg` 安装包。
-    *   双击打开 dmg 文件，运行其中的 `.pkg` 安装程序并按照提示完成安装。
+*   **使用 Homebrew（推荐）**：
+    ```bash
+    brew install blast
+    ```
+*   **安装 DMG 包**：
+    *   从 NCBI BLAST+ FTP 服务器下载 macOS 专用的 `.dmg` 并运行 pkg 完成安装。
 *   **验证安装**：
-    *   在终端中运行：
-        ```bash
-        blastn -version
-        ```
+    *   在终端中运行 `blastn -version`。
 
 ### 3. Linux 系统安装
-*   **Debian / Ubuntu / Linux Mint**：
+*   **Debian / Ubuntu**：
     ```bash
-    sudo apt-get update
-    sudo apt-get install ncbi-blast+
+    sudo apt-get update && sudo apt-get install ncbi-blast+
     ```
-*   **Fedora / CentOS / RHEL**：
+*   **Fedora / CentOS**：
     ```bash
     sudo dnf install ncbi-blast+
     ```
 *   **验证安装**：
-    *   在终端中运行：
-        ```bash
-        blastn -version
-        ```
+    *   在终端中运行 `blastn -version`。
 
 ---
 
@@ -97,14 +74,6 @@ LocalBLAST-GUI 是一个使用 Python 标准库 `tkinter` 开发的桌面端图�
 python3 localblast-gui.py
 ```
 
-如需在启动时指定控制台的日志过滤等级：
-```bash
-python3 localblast-gui.py --loglevel DEBUG
-```
-
-如需在启动时指定自定义的配置文件路径：
-```bash
-python3 localblast-gui.py --config /path/to/my_config.json
-```
-
-若未指定这些参数，程序将默认读取 `local_blast_dbs/config.json` 中保存的偏好配置。
+可选的启动参数：
+*   `--loglevel <LEVEL>`：指定控制台的日志过滤等级（如 `DEBUG`, `INFO`）。
+*   `--config <path>`：指定自定义的配置文件路径。

@@ -22,6 +22,436 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, scrolledtext
 
 # =========================================================
+# Multilingual Support Configuration / 多语言配置
+# =========================================================
+I18N = {
+    "en": {
+        "title": "Local BLAST GUI Tool",
+        "menu_file": "File",
+        "menu_save_project": "Save Project",
+        "menu_load_project": "Load Project",
+        "menu_import_raw": "Load Raw BLAST Results...",
+        "menu_exit": "Exit",
+        "menu_help": "Help",
+        "menu_install_help": "BLAST+ Installation Guide",
+        "menu_check_env": "Check BLAST+ Environment",
+        "menu_lang": "Language",
+        "menu_loglevel": "Log Level",
+        "lang_name": "English",
+        "tab_db": "① Build Database",
+        "tab_run": "② Run BLAST",
+        "tab_result": "③ View Results",
+        "status_ready": "Ready",
+        "status_working": "Processing...",
+        "db_frm_title": "Select FASTA and Build BLAST Database",
+        "db_fasta_label": "FASTA Files:",
+        "db_browse": "Browse...",
+        "db_type_label": "Sequence Type:",
+        "db_auto": "Auto Detect",
+        "db_nucl": "Nucleotide (nucl)",
+        "db_prot": "Protein (prot)",
+        "db_name_label": "Database Name:",
+        "db_out_dir_label": "Output Directory (Optional):",
+        "db_browse_dir_title": "Select Database Output Directory",
+        "db_build_btn": "Build Database",
+        "db_log_label": "Log Stream (Real-time Logger):",
+        "db_current_label": "Current DB:",
+        "db_info_btn": "DB Details",
+        "db_info_title": "Database Details",
+        "msg_select_db": "Please build or select a database first.",
+        "msg_db_info_err": "Cannot get database info:",
+        "msg_select_fasta": "Please select a FASTA file first.",
+        "msg_file_not_exist": "File does not exist:",
+        "msg_blast_not_found": "BLAST+ not found in system PATH.",
+        "msg_view_install_guide": "Would you like to view the installation guide now?",
+        "log_auto_type": "Sequence type auto-detected as: {type}",
+        "log_build_start": "Starting build database ({type})...",
+        "log_merging": "Merging {count} files...",
+        "log_merge_err": "File merge failed: {err}",
+        "log_build_done": "Database build complete, switch to 'Run BLAST' tab to start.",
+        "log_build_fail": "Build failed",
+        "db_history_prompt": "Select from history...",
+        "db_history_none": "No history",
+        "db_created_tag": "[Created by App]",
+        "confirm_delete_hist": "Remove database \"{name}\" from history?",
+        "confirm_physical_delete": "\n\n⚠️ Warning: This was created by the app. Clicking 'Yes' will PHYSICALLY DELETE all its index files!",
+        "confirm_no_delete": "\n(This won't delete actual database files)",
+        "msg_del_hist_prompt": "Please select a history item to remove first.",
+        "msg_del_success": "Removed successfully",
+        "run_db_frm": "Database",
+        "run_db_none": "(No database built/selected)",
+        "run_hist_label": "History:",
+        "run_del_btn": "Remove Record",
+        "run_browse_btn": "Browse Existing...",
+        "run_query_frm": "Query Sequence",
+        "run_paste_mode": "Paste Sequence",
+        "run_file_mode": "Import from FASTA",
+        "run_query_prompt": "Input sequence (either paste FASTA content directly below, or select a file to import):",
+        "run_import_btn": "Import",
+        "run_param_frm": "BLAST Parameters",
+        "run_qtype_label": "Query Type:",
+        "run_prog_label": "BLAST Program:",
+        "run_evalue_label": "E-value Threshold:",
+        "run_max_targets": "Max Target Seqs:",
+        "run_matrix_label": "Score Matrix:",
+        "run_extra_label": "Extra Args:",
+        "run_short_mode": "Short seq / Primer mode (~15-30bp)",
+        "run_remote_chk": "Use NCBI Remote BLAST",
+        "run_remote_db": "Remote DB Name:",
+        "run_revcomp_btn": "Reverse Comp",
+        "run_clean_btn": "Clean Seq",
+        "run_trans_btn": "6-Frame Trans",
+        "run_clear_btn": "Clear All",
+        "run_start_btn": "Start BLAST",
+        "run_stop_btn": "Stop BLAST",
+        "run_log_label": "Run Log:",
+        "run_status_ready": "Ready",
+        "run_status_running": "Running {prog}...",
+        "run_status_cancel": "BLAST cancelled",
+        "run_status_fail": "BLAST failed",
+        "run_status_done": "Done, results loaded in 'View Results' tab",
+        "remote_warn_title": "Remote BLAST Warning",
+        "remote_warn_msg": "You selected NCBI Remote BLAST.\n\nNote: This will send your sequence to NCBI servers and queue it.\nIt may take MINS or HOURS. Continue?",
+        "msg_remote_db_err": "Remote DB name (e.g. nr, nt) is required for remote BLAST.",
+        "msg_enter_query": "Please enter query sequence.",
+        "msg_invalid_seq": "Invalid sequence detected (contains numbers/spaces).\nPlease use 'Clean Seq' first.",
+        "msg_select_query_file": "Please select a valid query file.",
+        "msg_read_query_err": "Cannot read/validate query file:",
+        "msg_auto_prog_err": "Cannot auto-match program, please select manually.",
+        "res_hit_list": "Hit List (Click to expand):",
+        "res_col_query": "Query / Subject",
+        "res_col_identity": "Identity",
+        "res_col_evalue": "E-value",
+        "res_col_score": "Score",
+        "res_col_length": "Length",
+        "res_filter_label": "Filter:",
+        "res_tab_graph": "Graphical Summary",
+        "res_tab_align": "Alignment",
+        "res_tab_raw": "Raw Output",
+        "res_tab_primer": "Primer Analysis",
+        "primer_not_nucl": "Primer analysis is only applicable for nucleotide sequences.",
+        "primer_not_short_mode": "Primer analysis is only enabled in Short seq / Primer mode.",
+        "primer_no_seq": "Original query sequence not available.",
+        "primer_seq": "Primer Sequence (5'-3'):",
+        "primer_len": "Length:",
+        "primer_gc": "GC Content:",
+        "primer_tm": "Tm (Melting Temp):",
+        "primer_3gc": "3' End G/C Count (GC Clamp):",
+        "primer_dimer": "Self-Dimer Max Duplex:",
+        "primer_spec": "BLAST Specificity Check:",
+        "primer_verdict": "Usability Verdict:",
+        "primer_verdict_ok": "USABLE",
+        "primer_verdict_warn": "WARNING / RISKY",
+        "primer_verdict_fail": "UNUSABLE",
+        "res_hl_label": "Highlight:",
+        "res_hl_mismatch": "Mismatch/Gap",
+        "res_hl_match": "Exact Match",
+        "res_copy_sbjct": "📋 Copy Sbjct Sequence",
+        "res_export_raw": "Export Raw (.txt)",
+        "res_export_align": "Export Alignment (.txt)",
+        "res_export_csv": "Export CSV (.csv)",
+        "res_export_fasta": "Export Hits (FASTA)",
+        "res_import_raw": "Load Raw BLAST (.txt)",
+        "msg_import_success_res": "Raw BLAST output loaded successfully.",
+        "msg_no_parsed_res": "No advanced view available. Check 'Raw Output' tab.",
+        "msg_no_hit_selected": "Please select a valid Hit record first.",
+        "msg_copy_success": "Target sequence copied to clipboard!",
+        "msg_copy_warn": "Failed to parse sequence from alignment.",
+        "msg_save_no_res": "No results to save.",
+        "msg_load_success": "Project loaded successfully.",
+        "msg_save_success": "Project saved successfully.",
+        "msg_export_no_res": "No results to export.",
+        "msg_export_success": "Exported successfully to:",
+        "msg_copy_clip": "Copied to clipboard",
+        "msg_env_check_title": "BLAST+ Environment Check",
+        "msg_not_found": "Not Found",
+        "install_help_title": "How to Install NCBI BLAST+",
+        "trans_result_title": "6-Frame Translation Results",
+        "trans_copy_btn": "Copy All to Clipboard",
+        "param_help_title": "BLAST Parameter Help",
+        "param_help_msg": "【Advanced Parameters Help】\n\nE-value Threshold:\n   Stricter if smaller (default 10). E.g. '1e-5'.\n\nMax Target Seqs:\n   Limit number of hits (default 20).\n\nScore Matrix:\n   For protein searches (blastp/blastx). BLOSUM62 is standard.\n\nExtra Args:\n   Native BLAST command line arguments.\n   E.g. -perc_identity 95 -word_size 11\n\nShort seq / Primer mode:\n   Optimized for 15-30bp queries.",
+        "tip_revcomp": "✅ Sequence reverse complemented",
+        "tip_clean": "✅ Sequence cleaned",
+        "msg_save_project_title": "Save Project",
+        "msg_load_project_title": "Load Project",
+        "msg_export_raw_title": "Export Raw Report",
+        "msg_export_align_title": "Export Alignment View",
+        "msg_export_csv_title": "Export result summary table",
+        "trans_seq_label": "Select Sequence:",
+        "msg_short_seq_warn": "Short Sequence Detected",
+        "msg_short_seq_confirm": "One or more sequences are very short (≤ 30bp), but 'Short seq / Primer mode' is not enabled.\n\nStandard BLAST may yield no results for very short sequences.\n\nDo you want to continue anyway?",
+        "menu_set_logfile": "Set Log File Path",
+        "confirm_logfile_msg": "Current log file path:\n{curr}\n\nDo you want to change it? (Click 'Yes' to change, 'No' to clear log file configuration, 'Cancel' to keep current)",
+        "menu_undo": "Undo",
+        "menu_redo": "Redo",
+        "menu_cut": "Cut",
+        "menu_copy": "Copy",
+        "menu_paste": "Paste",
+        "menu_delete": "Delete",
+        "menu_selectall": "Select All",
+        # New keys
+        "del_db_title": "Delete Database",
+        "del_db_msg": "Database \"{name}\" was built by this program.\nDo you want to delete all its index files and remove the record, or only delete the history record?",
+        "del_db_yes": "Yes (Delete Files & Record)",
+        "del_db_record": "Delete Record Only",
+        "del_db_cancel": "Cancel",
+        "msg_invalid_blast_fmt": "Invalid BLAST output format. Standard pairwise alignment output (-outfmt 0) is required.",
+        "msg_load_raw_fail": "Failed to load raw BLAST output: {err}",
+        "msg_save_project_fail": "Save project runtime failure: {err}",
+        "msg_load_project_fail": "Load project framework anomaly: {err}",
+        "msg_create_dir_fail": "Cannot create output directory: {err}",
+        "msg_purge_hist_fail": "History registry purge failed: {err}",
+        "msg_export_csv_fail": "CSV serialization engine failed: {err}",
+        "ok": "OK",
+        "genetic_code_table_label": "Genetic Code Table:",
+        "primer_gc_pass": "Good (40%-60%)",
+        "primer_gc_warn": "Acceptable (30%-40% / 60%-70%)",
+        "primer_gc_fail": "Poor (<30% or >70%)",
+        "primer_tm_pass": "Good (50-65°C)",
+        "primer_tm_warn": "Acceptable (45-50°C / 65-70°C)",
+        "primer_tm_fail": "Poor (<45°C or >70°C)",
+        "primer_3gc_pass": "Good GC Clamp (1-3)",
+        "primer_3gc_warn": "Acceptable GC Clamp (0 or 4)",
+        "primer_3gc_fail": "Poor (5 G/C bases at 3' end)",
+        "primer_dimer_pass": "Low risk (≤3 bp)",
+        "primer_dimer_warn": "Moderate risk (4 bp)",
+        "primer_dimer_fail": "High risk (≥5 bp)",
+        "primer_spec_none": "No match found",
+        "primer_spec_high_risk": "High off-target risk (3' end matched): {details}",
+        "primer_spec_mod_risk": "Moderate off-target risk (3' end mismatched): {details}",
+        "primer_spec_multi": "Target matches multiple regions (Multi-locus)",
+        "primer_spec_single": "High Specificity (1 target)",
+        "primer_spec_high_detail": "{subject_id} (Len:{align_len}bp, Id:{ident_pct:.1f}%, 3'end aligned)",
+        "primer_spec_mod_detail": "{subject_id} (Len:{align_len}bp, Id:{ident_pct:.1f}%, 3'end mismatched)",
+        "reason_gc_fail": "- GC content is out of standard range (too low/high).",
+        "reason_tm_fail": "- Tm melting temperature is out of range.",
+        "reason_3gc_fail": "- 3' end GC clamp is too strong, easily causing mispriming.",
+        "reason_dimer_fail": "- High risk of primer dimer formation (duplex ≥ 5 bp).",
+        "reason_spec_none": "- No target sequence matched in BLAST database.",
+        "reason_spec_offtarget": "- Off-target risk: binds to unintended genomic loci / locations.",
+        "reason_gc_warn": "- GC content is acceptable but not ideal.",
+        "reason_tm_warn": "- Tm value is acceptable but not ideal.",
+        "reason_3gc_warn": "- 3' end GC clamp is weak (0) or slightly strong (4).",
+        "reason_dimer_warn": "- Moderate self-dimerization risk (4 bp duplex).",
+        "reason_spec_multilocus": "- Multiple matches inside the same target gene (multi-locus bind).",
+        "reason_excellent_metrics": "- Primer design metrics are excellent.",
+        "reason_excellent_spec": "- BLAST database match is highly specific.",
+    },
+    "zh": {
+        "title": "本地 BLAST 图形界面工具",
+        "menu_file": "文件",
+        "menu_save_project": "保存当前比对项目",
+        "menu_load_project": "加载比对项目",
+        "menu_import_raw": "载入原始比对结果...",
+        "menu_exit": "退出",
+        "menu_help": "帮助",
+        "menu_install_help": "BLAST+ 安装说明",
+        "menu_check_env": "检查 BLAST+ 环境",
+        "menu_lang": "语言(Language)",
+        "menu_loglevel": "日志等级(LogLevel)",
+        "lang_name": "简体中文",
+        "tab_db": "① 建立数据库",
+        "tab_run": "② 运行 BLAST",
+        "tab_result": "③ 查看结果",
+        "status_ready": "准备就绪",
+        "status_working": "正在处理中...",
+        "db_frm_title": "选择 FASTA 文件并建立 BLAST 数据库",
+        "db_fasta_label": "FASTA 文件：",
+        "db_browse": "浏览...",
+        "db_type_label": "序列类型：",
+        "db_auto": "自动检测",
+        "db_nucl": "核酸 (nucl)",
+        "db_prot": "蛋白质 (prot)",
+        "db_name_label": "数据库名称：",
+        "db_out_dir_label": "输出目录（可选）：",
+        "db_browse_dir_title": "选择数据库输出目录",
+        "db_build_btn": "构建数据库",
+        "db_log_label": "实时日志流 (Log Logger):",
+        "db_current_label": "当前数据库：",
+        "db_info_btn": "查看库详情",
+        "db_info_title": "数据库详情",
+        "msg_select_db": "请先构建或选择一个数据库",
+        "msg_db_info_err": "无法获取数据库信息:",
+        "msg_select_fasta": "请先选择 FASTA 文件",
+        "msg_file_not_exist": "文件不存在:",
+        "msg_blast_not_found": "未在系统 PATH 中找到 NCBI BLAST+ 工具。",
+        "msg_view_install_guide": "是否现在查看安装说明？",
+        "log_auto_type": "序列类型自动化判定为: {type}",
+        "log_build_start": "开始构建数据库 ({type})...",
+        "log_merging": "正在合并 {count} 个文件...",
+        "log_merge_err": "文件合并失败: {err}",
+        "log_build_done": "✅ 数据库构建完成，可切换到“② 运行 BLAST”标签开始比对",
+        "log_build_fail": "❌ 构建失败",
+        "db_history_prompt": "请选择历史数据库...",
+        "db_history_none": "暂无历史记录",
+        "db_created_tag": "[由本程序创建]",
+        "confirm_delete_hist": "是否将数据库 \"{name}\" 从历史记录中移除？",
+        "confirm_physical_delete": "\n\n⚠️ 注意：此数据库是由本程序创建的，点击“是”将【物理删除】其在磁盘上的所有索引文件！",
+        "confirm_no_delete": "\n(这不会删除实际的数据库文件)",
+        "msg_del_hist_prompt": "请先在下拉菜单中选择一个要删除的历史记录",
+        "msg_del_success": "已成功移除",
+        "run_db_frm": "数据库",
+        "run_db_none": "(尚未构建/选择数据库)",
+        "run_hist_label": "快速选择历史:",
+        "run_del_btn": "删除该记录",
+        "run_browse_btn": "浏览已有...",
+        "run_query_frm": "查询序列 (Query)",
+        "run_paste_mode": "直接粘贴序列",
+        "run_file_mode": "从 FASTA 文件导入",
+        "run_query_prompt": "输入序列（可直接在下方文本框中粘贴 FASTA 序列，也可选择文件导入）：",
+        "run_import_btn": "导入序列",
+        "run_param_frm": "比对参数",
+        "run_qtype_label": "查询序列类型：",
+        "run_prog_label": "BLAST 程序：",
+        "run_evalue_label": "E-value 阈值：",
+        "run_max_targets": "最大显示比对数：",
+        "run_matrix_label": "得分矩阵 (Matrix):",
+        "run_extra_label": "其他参数:",
+        "run_short_mode": "短序列 / 引物模式（适用于 ~15-30bp）",
+        "run_remote_chk": "使用 NCBI 远程比对",
+        "run_remote_db": "远程库名:",
+        "run_revcomp_btn": "反向互补",
+        "run_clean_btn": "序列清洗",
+        "run_trans_btn": "6-框翻译 (DNA->Prot)",
+        "run_clear_btn": "清除全部",
+        "run_start_btn": "开始比对 (BLAST)",
+        "run_stop_btn": "停止比对",
+        "run_log_label": "运行日志：",
+        "run_status_ready": "就绪",
+        "run_status_running": "正在运行 {prog}...",
+        "run_status_cancel": "比对已手动取消",
+        "run_status_fail": "比对失败",
+        "run_status_done": "完成，结果已加载至“查看结果”标签",
+        "remote_warn_title": "远程比对警告",
+        "remote_warn_msg": "您勾选了【使用 NCBI 远程比对】。\n\n注意：这可能需要花费【数十分钟甚至数小时】，是否确定继续？",
+        "msg_remote_db_err": "使用远程比对时必须填写远程库名（如 nr, nt）",
+        "msg_enter_query": "请输入查询序列",
+        "msg_invalid_seq": "检测到序列行中包含非法字符。\n请先点击【序列清洗】按钮清理。",
+        "msg_select_query_file": "请选择有效的查询文件",
+        "msg_read_query_err": "无法读取或验证查询文件:",
+        "msg_auto_prog_err": "无法自动匹配比对程序，请手动选择",
+        "res_hit_list": "命中列表（点击树状节点展开）：",
+        "res_col_query": "Query / Subject",
+        "res_col_identity": "Identity",
+        "res_col_evalue": "E-value",
+        "res_col_score": "Score",
+        "res_col_length": "Length",
+        "res_filter_label": "搜索过滤:",
+        "res_tab_graph": "图形分布",
+        "res_tab_align": "对齐详情",
+        "res_tab_raw": "完整原始输出",
+        "res_tab_primer": "引物分析",
+        "primer_not_nucl": "引物分析仅适用于核苷酸（碱基）序列。",
+        "primer_not_short_mode": "引物分析仅在勾选“短序列 / 引物模式”时启用。",
+        "primer_no_seq": "未获取到原始查询序列信息。",
+        "primer_seq": "引物序列 (5'-3'):",
+        "primer_len": "长度:",
+        "primer_gc": "GC 含量:",
+        "primer_tm": "Tm 值 (熔解温度):",
+        "primer_3gc": "3' 端 G/C 数 (GC 夹子):",
+        "primer_dimer": "自互补最大二聚体:",
+        "primer_spec": "特异性检查 (BLAST):",
+        "primer_verdict": "可用性判定结论:",
+        "primer_verdict_ok": "可用",
+        "primer_verdict_warn": "风险 / 待定",
+        "primer_verdict_fail": "不可用",
+        "res_hl_label": "高亮底色：",
+        "res_hl_mismatch": "错配/缺失不一致处",
+        "res_hl_match": "完全一致处",
+        "res_copy_sbjct": "📋 复制目标比对序列 (Sbjct)",
+        "res_export_raw": "导出完整原始输出 (.txt)",
+        "res_export_align": "导出当前对齐文本 (.txt)",
+        "res_export_csv": "导出结果统计表 (.csv)",
+        "res_export_fasta": "批量导出命中序列 (FASTA)",
+        "res_import_raw": "载入原始比对输出 (.txt)",
+        "msg_import_success_res": "成功载入原始比对输出。",
+        "msg_no_parsed_res": "未找到可解析的高级结果视图。请查看完整原始输出。",
+        "msg_no_hit_selected": "请先在左侧选择一个有效的命中(Hit)记录",
+        "msg_copy_success": "目标比对纯净序列已成功复制到剪贴板！",
+        "msg_copy_warn": "未能从比对文本中解析出有效的目标序列片段",
+        "msg_save_no_res": "当前没有比对结果可保存",
+        "msg_load_success": "项目已成功加载",
+        "msg_save_success": "项目已成功保存",
+        "msg_export_no_res": "暂无数据可导出",
+        "msg_export_success": "已成功导出至：",
+        "msg_copy_clip": "已复制到剪贴板",
+        "msg_env_check_title": "BLAST+ 环境检测结果",
+        "msg_not_found": "未找到",
+        "install_help_title": "BLAST+ 安装说明",
+        "trans_result_title": "6-框翻译结果",
+        "trans_copy_btn": "复制全部到剪贴板",
+        "param_help_title": "参数设置说明",
+        "param_help_msg": "【高级比对参数说明】\n\nE-value 阈值:\n   越小越严格（默认10）。比如填写 '1e-5'。\n\n最大显示比对数:\n   限制返回的 Hit 数量（默认20）。\n\n得分矩阵 (Matrix):\n   用于蛋白比对（blastp/blastx）。BLOSUM62适合大多数情况。\n\n其他参数:\n   可以直接填入 BLAST 命令行原生参数。\n   例如：-perc_identity 95 -word_size 11\n\n短序列 / 引物模式:\n   如果查询序列很短（15~30bp），请勾选此项。",
+        "tip_revcomp": "✅ 序列已反向互补",
+        "tip_clean": "✅ 序列已清洗",
+        "msg_save_project_title": "保存比对项目",
+        "msg_load_project_title": "加载比对项目",
+        "msg_export_raw_title": "保存完整原始报告",
+        "msg_export_align_title": "保存单条对齐视图",
+        "msg_export_csv_title": "保存结果统计表",
+        "trans_seq_label": "选择序列：",
+        "msg_short_seq_warn": "检测到短序列",
+        "msg_short_seq_confirm": "检测到一条或多条序列长度较短（≤ 30bp），但您尚未勾选“短序列模式”。\n\n对短序列使用普通比对模式可能导致搜不到结果。\n\n是否仍要继续？",
+        "menu_set_logfile": "配置日志文件路径",
+        "confirm_logfile_msg": "当前日志文件路径：\n{curr}\n\n是否需要修改？（点击'是'选择新路径，'否'清除配置以停用日志文件，'取消'保持当前状态）",
+        "menu_undo": "撤销",
+        "menu_redo": "重做",
+        "menu_cut": "剪切",
+        "menu_copy": "复制",
+        "menu_paste": "粘贴",
+        "menu_delete": "删除",
+        "menu_selectall": "全选",
+        # New keys
+        "del_db_title": "删除数据库",
+        "del_db_msg": "数据库 \"{name}\" 是由本程序构建的。\n您是要【删除全部物理索引文件】并移除记录，还是【仅从历史中删除记录】（保留物理文件）？",
+        "del_db_yes": "是 (连同物理文件一起删除)",
+        "del_db_record": "仅删除记录",
+        "del_db_cancel": "取消",
+        "msg_invalid_blast_fmt": "无效的 BLAST 输出格式。需要标准的成对比对文本输出格式 (-outfmt 0)。",
+        "msg_load_raw_fail": "载入原始比对输出失败: {err}",
+        "msg_save_project_fail": "保存比对项目失败: {err}",
+        "msg_load_project_fail": "加载比对项目失败: {err}",
+        "msg_create_dir_fail": "无法创建输出目录: {err}",
+        "msg_purge_hist_fail": "清除历史记录失败: {err}",
+        "msg_export_csv_fail": "导出 CSV 统计表失败: {err}",
+        "ok": "确定",
+        "genetic_code_table_label": "遗传密码子表:",
+        "primer_gc_pass": "理想 (40%-60%)",
+        "primer_gc_warn": "可接受 (30%-40% 或 60%-70%)",
+        "primer_gc_fail": "偏离理想范围 (<30% 或 >70%)",
+        "primer_tm_pass": "理想 (50-65°C)",
+        "primer_tm_warn": "可接受 (45-50°C 或 65-70°C)",
+        "primer_tm_fail": "偏低或偏高 (<45°C 或 >70°C)",
+        "primer_3gc_pass": "理想 GC 夹子 (1-3 个)",
+        "primer_3gc_warn": "勉强接受 (0 或 4 个)",
+        "primer_3gc_fail": "极易非特异性结合 (5 个)",
+        "primer_dimer_pass": "极低风险 (≤3 bp)",
+        "primer_dimer_warn": "中度风险 (4 bp)",
+        "primer_dimer_fail": "高风险 (≥5 bp)",
+        "primer_spec_none": "在数据库中未找到任何匹配靶标",
+        "primer_spec_high_risk": "高非特异性扩增风险 (3' 端特异结合): {details}",
+        "primer_spec_mod_risk": "潜在非特异扩增风险 (3' 端未结合或错配): {details}",
+        "primer_spec_multi": "匹配单个基因但存在多处结合区",
+        "primer_spec_single": "特异性高 (仅匹配 1 个目的基因)",
+        "primer_spec_high_detail": "{subject_id} (长度:{align_len}bp, 一致性:{ident_pct:.1f}%, 3'端结合)",
+        "primer_spec_mod_detail": "{subject_id} (长度:{align_len}bp, 一致性:{ident_pct:.1f}%, 3'端未结合/错配)",
+        "reason_gc_fail": "- GC 含量严重偏离 30%-70% 的合理范围。",
+        "reason_tm_fail": "- 退火熔解温度 (Tm) 过高或过低，可能导致扩增失败。",
+        "reason_3gc_fail": "- 3' 端 G/C 碱基过多，极易造成非特异性结合。",
+        "reason_dimer_fail": "- 存在高度的引物自互补二聚体形成风险 (最大匹配达 5 bp 及以上)。",
+        "reason_spec_none": "- 在数据库中未检索到匹配的特异性靶标片段。",
+        "reason_spec_offtarget": "- 特异性差：结合了非预期的基因或基因组位置。",
+        "reason_gc_warn": "- GC 含量处于边缘范围，不够理想。",
+        "reason_tm_warn": "- 熔解温度 (Tm) 处于边缘范围，不够理想。",
+        "reason_3gc_warn": "- 3' 端 GC 夹子过弱 (0) 或偏强 (4)，可能影响扩增效率。",
+        "reason_dimer_warn": "- 存在中等程度的自互补二聚体风险 (最大匹配为 4 bp)。",
+        "reason_spec_multilocus": "- 在同一靶标基因内匹配到多个位置，可能有非特异性扩增。",
+        "reason_excellent_metrics": "- 各项物理指标优秀，无二聚体风险。",
+        "reason_excellent_spec": "- BLAST 检索显示特异性良好，仅存在唯一匹配的目的靶标。",
+    }
+}
+
+# =========================================================
 # Utility Functions and Basic Config (extracted early for logging setup) / 工具函数与基础配置（部分提取以便在日志系统前使用）
 # =========================================================
 
@@ -173,7 +603,8 @@ class SelectableMessageDialog(tk.Toplevel):
         btn_frm = ttk.Frame(self, padding=(0, 0, 0, 10))
         btn_frm.pack(side="bottom", fill="x")
         
-        ok_label = "确定" if (hasattr(parent, "lang") and parent.lang == "zh") else "OK"
+        lang = getattr(parent, "lang", "en")
+        ok_label = I18N.get(lang, I18N["en"]).get("ok", "OK")
         ok_btn = ttk.Button(btn_frm, text=ok_label, command=self.destroy)
         ok_btn.pack(anchor="center")
         ok_btn.focus_set()
@@ -402,308 +833,7 @@ def get_table_display_name(table_id, lang="en"):
     return names_en.get(table_id, f"Table {table_id}")
 
 
-I18N = {
-    "en": {
-        "title": "Local BLAST GUI Tool",
-        "menu_file": "File",
-        "menu_save_project": "Save Project",
-        "menu_load_project": "Load Project",
-        "menu_import_raw": "Load Raw BLAST Results...",
-        "menu_exit": "Exit",
-        "menu_help": "Help",
-        "menu_install_help": "BLAST+ Installation Guide",
-        "menu_check_env": "Check BLAST+ Environment",
-        "menu_lang": "Language",
-        "menu_loglevel": "Log Level",
-        "lang_name": "English",
-        "tab_db": "① Build Database",
-        "tab_run": "② Run BLAST",
-        "tab_result": "③ View Results",
-        "status_ready": "Ready",
-        "status_working": "Processing...",
-        "db_frm_title": "Select FASTA and Build BLAST Database",
-        "db_fasta_label": "FASTA Files:",
-        "db_browse": "Browse...",
-        "db_type_label": "Sequence Type:",
-        "db_auto": "Auto Detect",
-        "db_nucl": "Nucleotide (nucl)",
-        "db_prot": "Protein (prot)",
-        "db_name_label": "Database Name:",
-        "db_out_dir_label": "Output Directory (Optional):",
-        "db_browse_dir_title": "Select Database Output Directory",
-        "db_build_btn": "Build Database",
-        "db_log_label": "Log Stream (Real-time Logger):",
-        "db_current_label": "Current DB:",
-        "db_info_btn": "DB Details",
-        "db_info_title": "Database Details",
-        "msg_select_db": "Please build or select a database first.",
-        "msg_db_info_err": "Cannot get database info:",
-        "msg_select_fasta": "Please select a FASTA file first.",
-        "msg_file_not_exist": "File does not exist:",
-        "msg_blast_not_found": "BLAST+ not found in system PATH.",
-        "msg_view_install_guide": "Would you like to view the installation guide now?",
-        "log_auto_type": "Sequence type auto-detected as: {type}",
-        "log_build_start": "Starting build database ({type})...",
-        "log_merging": "Merging {count} files...",
-        "log_merge_err": "File merge failed: {err}",
-        "log_build_done": "Database build complete, switch to 'Run BLAST' tab to start.",
-        "log_build_fail": "Build failed",
-        "db_history_prompt": "Select from history...",
-        "db_history_none": "No history",
-        "db_created_tag": "[Created by App]",
-        "confirm_delete_hist": "Remove database \"{name}\" from history?",
-        "confirm_physical_delete": "\n\n⚠️ Warning: This was created by the app. Clicking 'Yes' will PHYSICALLY DELETE all its index files!",
-        "confirm_no_delete": "\n(This won't delete actual database files)",
-        "msg_del_hist_prompt": "Please select a history item to remove first.",
-        "msg_del_success": "Removed successfully",
-        "run_db_frm": "Database",
-        "run_db_none": "(No database built/selected)",
-        "run_hist_label": "History:",
-        "run_del_btn": "Remove Record",
-        "run_browse_btn": "Browse Existing...",
-        "run_query_frm": "Query Sequence",
-        "run_paste_mode": "Paste Sequence",
-        "run_file_mode": "Import from FASTA",
-        "run_query_prompt": "Input sequence (either paste FASTA content directly below, or select a file to import):",
-        "run_import_btn": "Import",
-        "run_param_frm": "BLAST Parameters",
-        "run_qtype_label": "Query Type:",
-        "run_prog_label": "BLAST Program:",
-        "run_evalue_label": "E-value Threshold:",
-        "run_max_targets": "Max Target Seqs:",
-        "run_matrix_label": "Score Matrix:",
-        "run_extra_label": "Extra Args:",
-        "run_short_mode": "Short seq / Primer mode (~15-30bp)",
-        "run_remote_chk": "Use NCBI Remote BLAST",
-        "run_remote_db": "Remote DB Name:",
-        "run_revcomp_btn": "Reverse Comp",
-        "run_clean_btn": "Clean Seq",
-        "run_trans_btn": "6-Frame Trans",
-        "run_clear_btn": "Clear All",
-        "run_start_btn": "Start BLAST",
-        "run_stop_btn": "Stop BLAST",
-        "run_log_label": "Run Log:",
-        "run_status_ready": "Ready",
-        "run_status_running": "Running {prog}...",
-        "run_status_cancel": "BLAST cancelled",
-        "run_status_fail": "BLAST failed",
-        "run_status_done": "Done, results loaded in 'View Results' tab",
-        "remote_warn_title": "Remote BLAST Warning",
-        "remote_warn_msg": "You selected NCBI Remote BLAST.\n\nNote: This will send your sequence to NCBI servers and queue it.\nIt may take MINS or HOURS. Continue?",
-        "msg_remote_db_err": "Remote DB name (e.g. nr, nt) is required for remote BLAST.",
-        "msg_enter_query": "Please enter query sequence.",
-        "msg_invalid_seq": "Invalid sequence detected (contains numbers/spaces).\nPlease use 'Clean Seq' first.",
-        "msg_select_query_file": "Please select a valid query file.",
-        "msg_read_query_err": "Cannot read/validate query file:",
-        "msg_auto_prog_err": "Cannot auto-match program, please select manually.",
-        "res_hit_list": "Hit List (Click to expand):",
-        "res_col_query": "Query / Subject",
-        "res_col_identity": "Identity",
-        "res_col_evalue": "E-value",
-        "res_col_score": "Score",
-        "res_col_length": "Length",
-        "res_filter_label": "Filter:",
-        "res_tab_graph": "Graphical Summary",
-        "res_tab_align": "Alignment",
-        "res_tab_raw": "Raw Output",
-        "res_hl_label": "Highlight:",
-        "res_hl_mismatch": "Mismatch/Gap",
-        "res_hl_match": "Exact Match",
-        "res_copy_sbjct": "📋 Copy Sbjct Sequence",
-        "res_export_raw": "Export Raw (.txt)",
-        "res_export_align": "Export Alignment (.txt)",
-        "res_export_csv": "Export CSV (.csv)",
-        "res_export_fasta": "Export Hits (FASTA)",
-        "res_import_raw": "Load Raw BLAST (.txt)",
-        "msg_import_success_res": "Raw BLAST output loaded successfully.",
-        "msg_no_parsed_res": "No advanced view available. Check 'Raw Output' tab.",
-        "msg_no_hit_selected": "Please select a valid Hit record first.",
-        "msg_copy_success": "Target sequence copied to clipboard!",
-        "msg_copy_warn": "Failed to parse sequence from alignment.",
-        "msg_save_no_res": "No results to save.",
-        "msg_load_success": "Project loaded successfully.",
-        "msg_save_success": "Project saved successfully.",
-        "msg_export_no_res": "No results to export.",
-        "msg_export_success": "Exported successfully to:",
-        "msg_copy_clip": "Copied to clipboard",
-        "msg_env_check_title": "BLAST+ Environment Check",
-        "msg_not_found": "Not Found",
-        "install_help_title": "How to Install NCBI BLAST+",
-        "trans_result_title": "6-Frame Translation Results",
-        "trans_copy_btn": "Copy All to Clipboard",
-        "param_help_title": "BLAST Parameter Help",
-        "param_help_msg": "【Advanced Parameters Help】\n\nE-value Threshold:\n   Stricter if smaller (default 10). E.g. '1e-5'.\n\nMax Target Seqs:\n   Limit number of hits (default 20).\n\nScore Matrix:\n   For protein searches (blastp/blastx). BLOSUM62 is standard.\n\nExtra Args:\n   Native BLAST command line arguments.\n   E.g. -perc_identity 95 -word_size 11\n\nShort seq / Primer mode:\n   Optimized for 15-30bp queries.",
-        "tip_revcomp": "✅ Sequence reverse complemented",
-        "tip_clean": "✅ Sequence cleaned",
-        "msg_save_project_title": "Save Project",
-        "msg_load_project_title": "Load Project",
-        "msg_export_raw_title": "Export Raw Report",
-        "msg_export_align_title": "Export Alignment View",
-        "msg_export_csv_title": "Export result summary table",
-        "trans_seq_label": "Select Sequence:",
-        "msg_short_seq_warn": "Short Sequence Detected",
-        "msg_short_seq_confirm": "One or more sequences are very short (≤ 30bp), but 'Short seq / Primer mode' is not enabled.\n\nStandard BLAST may yield no results for very short sequences.\n\nDo you want to continue anyway?",
-        "menu_set_logfile": "Set Log File Path",
-        "confirm_logfile_msg": "Current log file path:\n{curr}\n\nDo you want to change it? (Click 'Yes' to change, 'No' to clear log file configuration, 'Cancel' to keep current)",
-        "menu_undo": "Undo",
-        "menu_redo": "Redo",
-        "menu_cut": "Cut",
-        "menu_copy": "Copy",
-        "menu_paste": "Paste",
-        "menu_delete": "Delete",
-        "menu_selectall": "Select All",
-    },
-    "zh": {
-        "title": "本地 BLAST 图形界面工具",
-        "menu_file": "文件",
-        "menu_save_project": "保存当前比对项目",
-        "menu_load_project": "加载比对项目",
-        "menu_import_raw": "载入原始比对结果...",
-        "menu_exit": "退出",
-        "menu_help": "帮助",
-        "menu_install_help": "BLAST+ 安装说明",
-        "menu_check_env": "检查 BLAST+ 环境",
-        "menu_lang": "语言(Language)",
-        "menu_loglevel": "日志等级(LogLevel)",
-        "lang_name": "简体中文",
-        "tab_db": "① 建立数据库",
-        "tab_run": "② 运行 BLAST",
-        "tab_result": "③ 查看结果",
-        "status_ready": "准备就绪",
-        "status_working": "正在处理中...",
-        "db_frm_title": "选择 FASTA 文件并建立 BLAST 数据库",
-        "db_fasta_label": "FASTA 文件：",
-        "db_browse": "浏览...",
-        "db_type_label": "序列类型：",
-        "db_auto": "自动检测",
-        "db_nucl": "核酸 (nucl)",
-        "db_prot": "蛋白质 (prot)",
-        "db_name_label": "数据库名称：",
-        "db_out_dir_label": "输出目录（可选）：",
-        "db_browse_dir_title": "选择数据库输出目录",
-        "db_build_btn": "构建数据库",
-        "db_log_label": "实时日志流 (Log Logger):",
-        "db_current_label": "当前数据库：",
-        "db_info_btn": "查看库详情",
-        "db_info_title": "数据库详情",
-        "msg_select_db": "请先构建或选择一个数据库",
-        "msg_db_info_err": "无法获取数据库信息:",
-        "msg_select_fasta": "请先选择 FASTA 文件",
-        "msg_file_not_exist": "文件不存在:",
-        "msg_blast_not_found": "未在系统 PATH 中找到 NCBI BLAST+ 工具。",
-        "msg_view_install_guide": "是否现在查看安装说明？",
-        "log_auto_type": "序列类型自动化判定为: {type}",
-        "log_build_start": "开始构建数据库 ({type})...",
-        "log_merging": "正在合并 {count} 个文件...",
-        "log_merge_err": "文件合并失败: {err}",
-        "log_build_done": "✅ 数据库构建完成，可切换到“② 运行 BLAST”标签开始比对",
-        "log_build_fail": "❌ 构建失败",
-        "db_history_prompt": "请选择历史数据库...",
-        "db_history_none": "暂无历史记录",
-        "db_created_tag": "[由本程序创建]",
-        "confirm_delete_hist": "是否将数据库 \"{name}\" 从历史记录中移除？",
-        "confirm_physical_delete": "\n\n⚠️ 注意：此数据库是由本程序创建的，点击“是”将【物理删除】其在磁盘上的所有索引文件！",
-        "confirm_no_delete": "\n(这不会删除实际的数据库文件)",
-        "msg_del_hist_prompt": "请先在下拉菜单中选择一个要删除的历史记录",
-        "msg_del_success": "已成功移除",
-        "run_db_frm": "数据库",
-        "run_db_none": "(尚未构建/选择数据库)",
-        "run_hist_label": "快速选择历史:",
-        "run_del_btn": "删除该记录",
-        "run_browse_btn": "浏览已有...",
-        "run_query_frm": "查询序列 (Query)",
-        "run_paste_mode": "直接粘贴序列",
-        "run_file_mode": "从 FASTA 文件导入",
-        "run_query_prompt": "输入序列（可直接在下方文本框中粘贴 FASTA 序列，也可选择文件导入）：",
-        "run_import_btn": "导入序列",
-        "run_param_frm": "比对参数",
-        "run_qtype_label": "查询序列类型：",
-        "run_prog_label": "BLAST 程序：",
-        "run_evalue_label": "E-value 阈值：",
-        "run_max_targets": "最大显示比对数：",
-        "run_matrix_label": "得分矩阵 (Matrix):",
-        "run_extra_label": "其他参数:",
-        "run_short_mode": "短序列 / 引物模式（适用于 ~15-30bp）",
-        "run_remote_chk": "使用 NCBI 远程比对",
-        "run_remote_db": "远程库名:",
-        "run_revcomp_btn": "反向互补",
-        "run_clean_btn": "序列清洗",
-        "run_trans_btn": "6-框翻译 (DNA->Prot)",
-        "run_clear_btn": "清除全部",
-        "run_start_btn": "开始比对 (BLAST)",
-        "run_stop_btn": "停止比对",
-        "run_log_label": "运行日志：",
-        "run_status_ready": "就绪",
-        "run_status_running": "正在运行 {prog}...",
-        "run_status_cancel": "比对已手动取消",
-        "run_status_fail": "比对失败",
-        "run_status_done": "完成，结果已加载至“查看结果”标签",
-        "remote_warn_title": "远程比对警告",
-        "remote_warn_msg": "您勾选了【使用 NCBI 远程比对】。\n\n注意：这可能需要花费【数十分钟甚至数小时】，是否确定继续？",
-        "msg_remote_db_err": "使用远程比对时必须填写远程库名（如 nr, nt）",
-        "msg_enter_query": "请输入查询序列",
-        "msg_invalid_seq": "检测到序列行中包含非法字符。\n请先点击【序列清洗】按钮清理。",
-        "msg_select_query_file": "请选择有效的查询文件",
-        "msg_read_query_err": "无法读取或验证查询文件:",
-        "msg_auto_prog_err": "无法自动匹配比对程序，请手动选择",
-        "res_hit_list": "命中列表（点击树状节点展开）：",
-        "res_col_query": "Query / Subject",
-        "res_col_identity": "Identity",
-        "res_col_evalue": "E-value",
-        "res_col_score": "Score",
-        "res_col_length": "Length",
-        "res_filter_label": "搜索过滤:",
-        "res_tab_graph": "图形分布 (Graphical Summary)",
-        "res_tab_align": "对齐详情 (Alignment)",
-        "res_tab_raw": "完整原始输出",
-        "res_hl_label": "高亮底色：",
-        "res_hl_mismatch": "错配/缺失不一致处",
-        "res_hl_match": "完全一致处",
-        "res_copy_sbjct": "📋 复制目标比对序列 (Sbjct)",
-        "res_export_raw": "导出完整原始输出 (.txt)",
-        "res_export_align": "导出当前对齐文本 (.txt)",
-        "res_export_csv": "导出结果统计表 (.csv)",
-        "res_export_fasta": "批量导出命中序列 (FASTA)",
-        "res_import_raw": "载入原始比对输出 (.txt)",
-        "msg_import_success_res": "成功载入原始比对输出。",
-        "msg_no_parsed_res": "未找到可解析的高级结果视图。请查看完整原始输出。",
-        "msg_no_hit_selected": "请先在左侧选择一个有效的命中(Hit)记录",
-        "msg_copy_success": "目标比对纯净序列已成功复制到剪贴板！",
-        "msg_copy_warn": "未能从比对文本中解析出有效的目标序列片段",
-        "msg_save_no_res": "当前没有比对结果可保存",
-        "msg_load_success": "项目已成功加载",
-        "msg_save_success": "项目已成功保存",
-        "msg_export_no_res": "暂无数据可导出",
-        "msg_export_success": "已成功导出至：",
-        "msg_copy_clip": "已复制到剪贴板",
-        "msg_env_check_title": "BLAST+ 环境检测结果",
-        "msg_not_found": "未找到",
-        "install_help_title": "BLAST+ 安装说明",
-        "trans_result_title": "6-框翻译结果",
-        "trans_copy_btn": "复制全部到剪贴板",
-        "param_help_title": "参数设置说明",
-        "param_help_msg": "【高级比对参数说明】\n\nE-value 阈值:\n   越小越严格（默认10）。比如填写 '1e-5'。\n\n最大显示比对数:\n   限制返回的 Hit 数量（默认20）。\n\n得分矩阵 (Matrix):\n   用于蛋白比对（blastp/blastx）。BLOSUM62适合大多数情况。\n\n其他参数:\n   可以直接填入 BLAST 命令行原生参数。\n   例如：-perc_identity 95 -word_size 11\n\n短序列 / 引物模式:\n   如果查询序列很短（15~30bp），请勾选此项。",
-        "tip_revcomp": "✅ 序列已反向互补",
-        "tip_clean": "✅ 序列已清洗",
-        "msg_save_project_title": "保存比对项目",
-        "msg_load_project_title": "加载比对项目",
-        "msg_export_raw_title": "保存完整原始报告",
-        "msg_export_align_title": "保存单条对齐视图",
-        "msg_export_csv_title": "保存结果统计表",
-        "trans_seq_label": "选择序列：",
-        "msg_short_seq_warn": "检测到短序列",
-        "msg_short_seq_confirm": "检测到一条或多条序列长度较短（≤ 30bp），但您尚未勾选“短序列模式”。\n\n对短序列使用普通比对模式可能导致搜不到结果。\n\n是否仍要继续？",
-        "menu_set_logfile": "配置日志文件路径",
-        "confirm_logfile_msg": "当前日志文件路径：\n{curr}\n\n是否需要修改？（点击'是'选择新路径，'否'清除配置以停用日志文件，'取消'保持当前状态）",
-        "menu_undo": "撤销",
-        "menu_redo": "重做",
-        "menu_cut": "剪切",
-        "menu_copy": "复制",
-        "menu_paste": "粘贴",
-        "menu_delete": "删除",
-        "menu_selectall": "全选",
-    }
-}
+
 
 
 def ensure_local_db_dir(dir_path):
@@ -1071,6 +1201,127 @@ def extract_sbjct_sequence(alignment_text):
     return "".join(sbjct_lines)
 
 
+def extract_sbjct_start(alignment_text):
+    if not alignment_text: return None
+    for line in alignment_text.splitlines():
+        if line.strip().startswith("Sbjct"):
+            parts = line.split()
+            if len(parts) >= 2:
+                try: return parts[1]
+                except Exception: pass
+    return None
+
+
+def calculate_primer_metrics(seq):
+    seq = seq.upper().strip()
+    seq = re.sub(r"[^ACGTUN]", "", seq)
+    length = len(seq)
+    if length == 0:
+        return {
+            "length": 0, "gc": 0.0, "tm": 0.0, "gc_3end": 0, 
+            "dimer_consec": 0, "dimer_total": 0, "seq": ""
+        }
+    
+    g_count = seq.count('G')
+    c_count = seq.count('C')
+    gc = (g_count + c_count) / length * 100.0 if length > 0 else 0.0
+    
+    a_count = seq.count('A')
+    t_count = seq.count('T') or seq.count('U')
+    if length < 14:
+        tm = 2.0 * (a_count + t_count) + 4.0 * (g_count + c_count)
+    else:
+        tm = 64.9 + 41.0 * (g_count + c_count - 16.4) / length
+        
+    last_5 = seq[-5:] if length >= 5 else seq
+    gc_3end = last_5.count('G') + last_5.count('C')
+    
+    mapping = str.maketrans("ATGCN", "TACGN")
+    rev_seq = seq.translate(mapping)[::-1]
+    
+    dimer_consec = 0
+    dimer_total = 0
+    for offset in range(-length + 1, length):
+        current_consec = 0
+        current_total = 0
+        for i in range(length):
+            j = i + offset
+            if 0 <= j < length:
+                is_match = (
+                    (seq[i] == 'A' and rev_seq[j] == 'T') or
+                    (seq[i] == 'T' and rev_seq[j] == 'A') or
+                    (seq[i] == 'G' and rev_seq[j] == 'C') or
+                    (seq[i] == 'C' and rev_seq[j] == 'G')
+                )
+                if is_match:
+                    current_consec += 1
+                    current_total += 1
+                    if current_consec > dimer_consec:
+                        dimer_consec = current_consec
+                else:
+                    current_consec = 0
+        if current_total > dimer_total:
+            dimer_total = current_total
+            
+    return {
+        "length": length,
+        "gc": gc,
+        "tm": tm,
+        "gc_3end": gc_3end,
+        "dimer_consec": dimer_consec,
+        "dimer_total": dimer_total,
+        "seq": seq
+    }
+
+
+# =========================================================
+# Custom Triple-Button Delete Dialog / 自定义三键删除对话框
+# =========================================================
+class CustomDeleteDialog(tk.Toplevel):
+    def __init__(self, parent, title, message, yes_text, record_text, cancel_text):
+        super().__init__(parent)
+        self.title(title)
+        self.geometry("500x175")
+        self.resizable(False, False)
+        self.transient(parent)
+        self.grab_set()
+        
+        # Center dialog
+        self.update_idletasks()
+        width = self.winfo_width()
+        height = self.winfo_height()
+        x = parent.winfo_rootx() + (parent.winfo_width() // 2) - (width // 2)
+        y = parent.winfo_rooty() + (parent.winfo_height() // 2) - (height // 2)
+        self.geometry(f"+{x}+{y}")
+        
+        self.result = "cancel"
+        
+        lbl = ttk.Label(self, text=message, justify="left", wraplength=460)
+        lbl.pack(fill="both", expand=True, padx=20, pady=20)
+        
+        btn_frm = ttk.Frame(self)
+        btn_frm.pack(fill="x", side="bottom", pady=(0, 15))
+        
+        def on_yes():
+            self.result = "yes"
+            self.destroy()
+            
+        def on_record():
+            self.result = "record"
+            self.destroy()
+            
+        def on_cancel():
+            self.result = "cancel"
+            self.destroy()
+            
+        ttk.Button(btn_frm, text=yes_text, command=on_yes).pack(side="left", padx=(20, 10))
+        ttk.Button(btn_frm, text=record_text, command=on_record).pack(side="left", padx=10)
+        ttk.Button(btn_frm, text=cancel_text, command=on_cancel).pack(side="right", padx=(10, 20))
+        
+        self.protocol("WM_DELETE_WINDOW", on_cancel)
+        self.wait_window(self)
+
+
 # =========================================================
 # Graphical User Interface Class / 图形界面类
 # =========================================================
@@ -1121,6 +1372,7 @@ class BlastGUI(tk.Tk):
         # Temporary Data Cache Buffer
         self.last_raw_output = ""
         self.last_parsed = None
+        self.current_query_seqs = {}
         self.hit_map = {}
         self.gene_info_map = {}
         self.hit_to_gene_map = {}
@@ -1509,7 +1761,7 @@ class BlastGUI(tk.Tk):
             with open(path, "w", encoding="utf-8") as f: json.dump(data, f, ensure_ascii=False, indent=2)
             self.show_info(self.t("run_status_done"), self.t("msg_save_success"))
         except Exception as e:
-            self.show_error(self.t("run_status_fail"), f"Save project runtime failure: {e}")
+            self.show_error(self.t("run_status_fail"), self.t("msg_save_project_fail", err=e))
 
     def _on_load_project(self):
         path = filedialog.askopenfilename(
@@ -1550,9 +1802,14 @@ class BlastGUI(tk.Tk):
             self._populate_results()
             self._set_raw_text_content(self.last_raw_output)
             self.notebook.select(self.tab_result)
+            has_primer = hasattr(self, "primer_tab") and str(self.primer_tab) in self.right_notebook.tabs()
+            if self.short_seq_mode_var.get() and has_primer:
+                self.right_notebook.select(self.primer_tab)
+            else:
+                self.right_notebook.select(self.summary_tab)
             self.show_info(self.t("run_status_done"), self.t("msg_load_success"))
         except Exception as e:
-            self.show_error(self.t("run_status_fail"), f"Load project framework anomaly: {e}")
+            self.show_error(self.t("run_status_fail"), self.t("msg_load_project_fail", err=e))
 
     def _show_install_help(self):
         win = tk.Toplevel(self)
@@ -1594,6 +1851,7 @@ class BlastGUI(tk.Tk):
         self._build_tab_db(self.tab_db)
         self._build_tab_run(self.tab_run)
         self._build_tab_result(self.tab_result)
+        self._update_primer_tab_visibility()
 
     def _set_working(self, is_working, status_text=""):
         if is_working:
@@ -1630,7 +1888,7 @@ class BlastGUI(tk.Tk):
 
         ttk.Button(self.db_frm, text=self.t("db_build_btn"), command=self._on_build_db).grid(row=4, column=1, sticky="w", **pad)
 
-        # Core Improvement: This text box is bound to the root logger stream, converging logs from all platforms and threads / 核心改进：此文本框已彻底绑定根 logger 流，实现全平台所有线程操作日志在此合流展示
+        # Core Improvement: (I18N dictionary has been moved to the top of the file for easier maintenance)
         SelectableLabel(parent, text=self.t("db_log_label")).pack(anchor="w", padx=8)
         self.db_log = scrolledtext.ScrolledText(parent, height=15, font=get_monospace_font(), state="normal")
         if getattr(self, "db_log_history", None):
@@ -1706,7 +1964,7 @@ class BlastGUI(tk.Tk):
                 try:
                     os.makedirs(out_dir, exist_ok=True)
                 except Exception as e:
-                    self.show_error(self.t("run_status_fail"), f"Cannot create output directory: {e}")
+                    self.show_error(self.t("run_status_fail"), self.t("msg_create_dir_fail", err=e))
                     return
             db_prefix = os.path.join(out_dir, db_name)
         else:
@@ -1815,10 +2073,27 @@ class BlastGUI(tk.Tk):
         info = getattr(self, "_db_info_map", {}).get(display_name)
         if not info: return
         prefix, is_created = info
-        confirm_msg = self.t("confirm_delete_hist", name=os.path.basename(prefix)) + self.t("confirm_physical_delete" if is_created else "confirm_no_delete")
-        if not messagebox.askyesno(self.t("run_del_btn"), confirm_msg): return
+        
+        if is_created:
+            dialog = CustomDeleteDialog(
+                self,
+                title=self.t("del_db_title"),
+                message=self.t("del_db_msg", name=os.path.basename(prefix)),
+                yes_text=self.t("del_db_yes"),
+                record_text=self.t("del_db_record"),
+                cancel_text=self.t("del_db_cancel")
+            )
+            choice = dialog.result
+        else:
+            confirm_msg = self.t("confirm_delete_hist", name=os.path.basename(prefix)) + self.t("confirm_no_delete")
+            if not messagebox.askyesno(self.t("run_del_btn"), confirm_msg): return
+            choice = "record"
+            
+        if choice == "cancel":
+            return
+            
         try:
-            if is_created:
+            if choice == "yes" and is_created:
                 exts = [".nhr", ".nin", ".nsq", ".phr", ".pin", ".psq", ".nog", ".nsd", ".nsi", ".nnd", ".nni", ".njs", ".pog", ".psd", ".psi", ".pnd", ".pni", ".pjs"]
                 for ext in exts:
                     if os.path.exists(prefix + ext): os.remove(prefix + ext)
@@ -1837,7 +2112,7 @@ class BlastGUI(tk.Tk):
             self._refresh_db_history()
             self.show_info(self.t("run_del_btn"), self.t("msg_del_success"))
         except Exception as e:
-            self.show_error(self.t("run_status_fail"), f"History registry purge failed: {e}")
+            self.show_error(self.t("run_status_fail"), self.t("msg_purge_hist_fail", err=e))
 
     # ---------------- Tab2: Run BLAST / 运行 BLAST ----------------
     def _build_tab_run(self, parent):
@@ -2010,7 +2285,7 @@ class BlastGUI(tk.Tk):
         
         row2 = ttk.Frame(top_frm)
         row2.pack(fill="x", pady=2)
-        table_label_text = "Genetic Code Table:" if self.lang == "en" else "遗传密码子表:"
+        table_label_text = self.t("genetic_code_table_label")
         ttk.Label(row2, text=table_label_text).pack(side="left")
         
         table_ids = [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 16, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33]
@@ -2074,6 +2349,7 @@ class BlastGUI(tk.Tk):
         else:
             self.evalue_entry.config(state="normal")
             self.evalue_var.set(getattr(self, "_evalue_backup", "10"))
+        self._update_primer_tab_visibility()
 
     def _add_placeholder(self):
         self.query_text.insert("1.0", self.placeholder_text)
@@ -2204,6 +2480,13 @@ class BlastGUI(tk.Tk):
             tmp_query_file.close()
             query_path = tmp_query_file.name
 
+            # Store the current queries for primer analysis
+            try:
+                parsed_queries = parse_fasta(content, is_file=False)
+                self.current_query_seqs = {rec[0]: rec[2] for rec in parsed_queries}
+            except Exception:
+                self.current_query_seqs = {}
+
             query_type = self.query_type_var.get()
             if query_type == "auto":
                 query_type = detect_sequence_type(query_path, is_file=True)
@@ -2304,6 +2587,11 @@ class BlastGUI(tk.Tk):
         
         self._set_raw_text_content(output)
         self.notebook.select(self.tab_result)
+        has_primer = hasattr(self, "primer_tab") and str(self.primer_tab) in self.right_notebook.tabs()
+        if self.short_seq_mode_var.get() and has_primer:
+            self.right_notebook.select(self.primer_tab)
+        else:
+            self.right_notebook.select(self.summary_tab)
 
     # ---------------- Tab3: View Results / 查看结果 ----------------
     def _build_tab_result(self, parent):
@@ -2358,9 +2646,11 @@ class BlastGUI(tk.Tk):
         self.summary_tab = ttk.Frame(right_nb)
         align_tab = ttk.Frame(right_nb)
         raw_tab = ttk.Frame(right_nb)
+        self.primer_tab = ttk.Frame(right_nb)
         right_nb.add(self.summary_tab, text=self.t("res_tab_graph"))
         right_nb.add(align_tab, text=self.t("res_tab_align"))
         right_nb.add(raw_tab, text=self.t("res_tab_raw"))
+        right_nb.add(self.primer_tab, text=self.t("res_tab_primer"))
         right_nb.bind("<<NotebookTabChanged>>", self._on_right_tab_changed)
 
         self.canvas_frm = ttk.Frame(self.summary_tab)
@@ -2420,6 +2710,18 @@ class BlastGUI(tk.Tk):
         self.raw_text.pack(fill="both", expand=True, padx=4, pady=4)
         self.raw_text.config(state="disabled", yscrollcommand=self._on_raw_text_scroll)
 
+        self.primer_text = scrolledtext.ScrolledText(self.primer_tab, font=get_monospace_font(), wrap="word")
+        self.primer_text.pack(fill="both", expand=True, padx=4, pady=4)
+        self.primer_text.tag_config("title", font=(get_monospace_font()[0], 12, "bold"))
+        self.primer_text.tag_config("header", font=(get_monospace_font()[0], 10, "bold"), underline=True)
+        self.primer_text.tag_config("pass", foreground="green", font=(get_monospace_font()[0], 10, "bold"))
+        self.primer_text.tag_config("warn", foreground="orange", font=(get_monospace_font()[0], 10, "bold"))
+        self.primer_text.tag_config("fail", foreground="red", font=(get_monospace_font()[0], 10, "bold"))
+        self.primer_text.tag_config("bold", font=(get_monospace_font()[0], 10, "bold"))
+        self.primer_text.tag_config("normal", font=get_monospace_font())
+        self.primer_text.insert("1.0", f"({self.t('msg_no_hit_selected')})")
+        self.primer_text.config(state="disabled")
+
         btn_frm = ttk.Frame(parent)
         btn_frm.pack(fill="x", padx=8, pady=(0, 8))
         ttk.Button(btn_frm, text=self.t("res_export_raw"), command=self._export_raw).pack(side="left", padx=4)
@@ -2449,7 +2751,7 @@ class BlastGUI(tk.Tk):
                             for i in range(0, len(seq), 60): f.write(seq[i:i+60] + "\n")
             self.show_info(self.t("run_status_done"), f"{self.t('msg_export_success')}\n{path}")
         except Exception as e:
-            self.show_error(self.t("run_status_fail"), f"Batch processing export failed: {e}")
+            self.show_error(self.t("run_status_fail"), self.t("msg_export_csv_fail", err=e))
         finally: self._set_working(False)
 
     def _sort_column(self, col, reverse):
@@ -2533,7 +2835,7 @@ class BlastGUI(tk.Tk):
                         writer.writerow([q["query_id"], hit["subject_id"], hit["identity"], hit["evalue"], hit["score_bits"], hit["length"], hit["q_start"], hit["q_end"]])
             self.show_info(self.t("run_status_done"), f"{self.t('msg_export_success')}\n{path}")
         except Exception as e:
-            self.show_error(self.t("run_status_fail"), f"CSV serialization engine failed: {e}")
+            self.show_error(self.t("run_status_fail"), self.t("msg_export_csv_fail", err=e))
 
     def _populate_results(self):
         self.result_tree.delete(*self.result_tree.get_children())
@@ -2541,6 +2843,7 @@ class BlastGUI(tk.Tk):
         self.gene_info_map = {}
         self.hit_to_gene_map = {}
         self.query_info_map = {}
+        self._update_primer_tab_visibility()
         self._clear_alignment_ui()
         self.canvas.delete("all")
         self.canvas_rect_map = {}
@@ -2555,7 +2858,7 @@ class BlastGUI(tk.Tk):
             valid_hits = [hit for hit in q["hits"] if q_matches or filter_text in hit['subject_id'].lower()]
             if not valid_hits and not q_matches: continue
 
-            q_iid = self.result_tree.insert("", "end", text=f"{self.t('res_col_query').split(' / ')[0]}: {q['query_id']}", open=True)
+            q_iid = self.result_tree.insert("", "end", text=f"{self.t('res_col_query').split(' / ')[0]}: {q['query_id']}", open=False)
             self.query_info_map[q_iid] = q
             if not valid_hits:
                 self.result_tree.insert(q_iid, "end", text=f"({self.t('msg_not_found')})")
@@ -2572,7 +2875,7 @@ class BlastGUI(tk.Tk):
                     q_iid, "end", 
                     text=sub_id, 
                     values=(best_hit["identity"], best_hit["evalue"], best_hit["score_bits"], best_hit["length"]),
-                    open=True
+                    open=False
                 )
                 self.gene_info_map[gene_iid] = (q_iid, sub_id, hits_list)
                 
@@ -2588,23 +2891,74 @@ class BlastGUI(tk.Tk):
                     hit["_tree_iid"] = hit_iid
                     hit["_gene_iid"] = gene_iid
 
+        # Select first query node automatically if any exists to populate displays
+        children = self.result_tree.get_children()
+        if children:
+            self.result_tree.selection_set(children[0])
+            self._on_select_hit(None)
+
     def _on_select_hit(self, event):
         sel = self.result_tree.selection()
         if not sel: return
         iid = sel[0]
         
+        # Check if the user is currently on the primer analysis tab
+        is_primer_active = False
+        if hasattr(self, "right_notebook") and hasattr(self, "primer_tab"):
+            try:
+                is_primer_active = (self.right_notebook.select() == str(self.primer_tab))
+            except Exception:
+                pass
+                
+        # Resolve query info and update primer tab
+        query_id = None
+        hits = []
         if iid in self.query_info_map:
-            self._clear_alignment_ui()
+            q = self.query_info_map[iid]
+            query_id = q["query_id"]
+            hits = q.get("hits", [])
+        elif iid in self.gene_info_map:
+            q_iid = self.gene_info_map[iid][0]
+            if q_iid in self.query_info_map:
+                q = self.query_info_map[q_iid]
+                query_id = q["query_id"]
+                hits = q.get("hits", [])
+        elif iid in self.hit_to_gene_map:
+            gene_iid = self.hit_to_gene_map[iid]
+            if gene_iid in self.gene_info_map:
+                q_iid = self.gene_info_map[gene_iid][0]
+                if q_iid in self.query_info_map:
+                    q = self.query_info_map[q_iid]
+                    query_id = q["query_id"]
+                    hits = q.get("hits", [])
+                    
+        if hasattr(self, "primer_text"):
+            self._update_primer_tab(query_id, hits)
+        
+        if iid in self.query_info_map:
+            q = self.query_info_map[iid]
+            q_hits = q.get("hits", [])
+            align_texts = [h["alignment_text"] for h in q_hits if h.get("alignment_text")]
+            if align_texts:
+                self.current_selected_alignment = "\n\n============================================================\n\n".join(align_texts)
+                self._refresh_alignment_display()
+            else:
+                self._clear_alignment_ui()
             self._draw_graphical_summary(iid)
-            if hasattr(self, "summary_tab"):
+            if hasattr(self, "summary_tab") and not is_primer_active:
                 self.summary_tab.master.select(self.summary_tab)
             return
             
         if iid in self.gene_info_map:
-            self._clear_alignment_ui()
-            q_iid = self.gene_info_map[iid][0]
+            q_iid, sub_id, hits_list = self.gene_info_map[iid]
+            align_texts = [h["alignment_text"] for h in hits_list if h.get("alignment_text")]
+            if align_texts:
+                self.current_selected_alignment = "\n\n============================================================\n\n".join(align_texts)
+                self._refresh_alignment_display()
+            else:
+                self._clear_alignment_ui()
             self._draw_graphical_summary(q_iid, highlight_gene_iid=iid)
-            if hasattr(self, "summary_tab"):
+            if hasattr(self, "summary_tab") and not is_primer_active:
                 self.summary_tab.master.select(self.summary_tab)
             return
             
@@ -2620,7 +2974,7 @@ class BlastGUI(tk.Tk):
             q_iid = self.gene_info_map[gene_iid][0]
             self._draw_graphical_summary(q_iid, highlight_hit_iid=iid)
             
-        if hasattr(self, "summary_tab"):
+        if hasattr(self, "summary_tab") and not is_primer_active:
             self.summary_tab.master.select(1)
 
     def _get_score_color(self, score_bits):
@@ -2884,6 +3238,40 @@ class BlastGUI(tk.Tk):
             with open(path, "w", encoding="utf-8") as fh: fh.write(self.last_raw_output)
             self.show_info(self.t("run_status_done"), f"{self.t('msg_export_success')}\n{path}")
 
+    def _update_primer_tab_visibility(self):
+        if not hasattr(self, "right_notebook") or not hasattr(self, "primer_tab"):
+            return
+        
+        # Decide if primer tab should be shown
+        show_primer = True
+        
+        # 1. If "短序列/引物模式" is not checked, do not show
+        if not self.short_seq_mode_var.get():
+            show_primer = False
+            
+        # 2. If results are loaded and any query length > 100, do not show
+        if show_primer and self.last_parsed:
+            for q in self.last_parsed:
+                if q.get("query_length", 0) > 100:
+                    show_primer = False
+                    break
+                    
+        # Apply visibility
+        is_visible = str(self.primer_tab) in self.right_notebook.tabs()
+        if show_primer:
+            if not is_visible:
+                # Add it back.
+                self.right_notebook.add(self.primer_tab, text=self.t("res_tab_primer"))
+        else:
+            if is_visible:
+                try:
+                    current_tab_str = self.right_notebook.select()
+                    if current_tab_str == str(self.primer_tab):
+                        self.right_notebook.select(self.summary_tab)
+                except Exception:
+                    pass
+                self.right_notebook.forget(self.primer_tab)
+
     def _import_raw(self):
         # Open file dialog to load raw BLAST output file / 打开文件对话框以载入原始 BLAST 输出文件
         path = filedialog.askopenfilename(
@@ -2896,7 +3284,7 @@ class BlastGUI(tk.Tk):
             with open(path, "r", encoding="utf-8", errors="ignore") as f:
                 output = f.read()
             if not output or "Query=" not in output:
-                self.show_error(self.t("run_status_fail"), "Invalid BLAST output format. Standard pairwise alignment output (-outfmt 0) is required.")
+                self.show_error(self.t("run_status_fail"), self.t("msg_invalid_blast_fmt"))
                 return
             
             self.last_raw_output = output
@@ -2904,9 +3292,18 @@ class BlastGUI(tk.Tk):
             self._populate_results()
             
             self._set_raw_text_content(output)
+            self.notebook.select(self.tab_result)
+            
+            # Select the correct tab based on primer visibility
+            has_primer = hasattr(self, "primer_tab") and str(self.primer_tab) in self.right_notebook.tabs()
+            if self.short_seq_mode_var.get() and has_primer:
+                self.right_notebook.select(self.primer_tab)
+            else:
+                self.right_notebook.select(self.summary_tab)
+                
             self.show_info(self.t("run_status_done"), self.t("msg_import_success_res"))
         except Exception as e:
-            self.show_error(self.t("run_status_fail"), f"Failed to load raw BLAST output: {e}")
+            self.show_error(self.t("run_status_fail"), self.t("msg_load_raw_fail", err=e))
 
     def _export_alignment(self):
         if not self.current_selected_alignment:
@@ -2920,6 +3317,244 @@ class BlastGUI(tk.Tk):
         if path:
             with open(path, "w", encoding="utf-8") as fh: fh.write(self.current_selected_alignment)
             self.show_info(self.t("run_status_done"), f"{self.t('msg_export_success')}\n{path}")
+
+    def _ensure_query_seqs(self):
+        if not getattr(self, "current_query_seqs", None):
+            self.current_query_seqs = {}
+        content = self._get_query_content()
+        if content:
+            if not content.startswith(">"):
+                content = ">query\n" + content
+            try:
+                parsed = parse_fasta(content, is_file=False)
+                for rec in parsed:
+                    self.current_query_seqs[rec[0]] = rec[2]
+            except Exception:
+                pass
+
+    def _update_primer_tab(self, query_id, hits):
+        self._ensure_query_seqs()
+        
+        self.primer_text.config(state="normal")
+        self.primer_text.delete("1.0", "end")
+        
+        if not query_id:
+            self.primer_text.insert("end", self.t("msg_no_hit_selected") + "\n")
+            self.primer_text.config(state="disabled")
+            return
+            
+        seq = self.current_query_seqs.get(query_id, "")
+        if not seq:
+            self.primer_text.insert("end", f"{self.t('primer_no_seq')}\n", "warn")
+            self.primer_text.config(state="disabled")
+            return
+            
+        clean_seq = re.sub(r"[^ACGTUNacgtunUu]", "", seq)
+        nucl_chars = set("ACGTUNU")
+        nucl_count = sum(1 for c in clean_seq.upper() if c in nucl_chars)
+        is_nucleotide = (nucl_count / len(clean_seq)) >= 0.85 if clean_seq else False
+        
+        if not is_nucleotide:
+            self.primer_text.insert("end", f"{self.t('primer_not_nucl')}\n\n", "fail")
+            self.primer_text.insert("end", f"Sequence: {seq}\n")
+            self.primer_text.config(state="disabled")
+            return
+            
+        if not self.short_seq_mode_var.get():
+            self.primer_text.insert("end", f"[{self.t('primer_not_short_mode')}]\n\n", "warn")
+            
+        metrics = calculate_primer_metrics(seq)
+        gc_val = metrics["gc"]
+        tm_val = metrics["tm"]
+        gc_3end = metrics["gc_3end"]
+        dimer_consec = metrics["dimer_consec"]
+        
+        if 40.0 <= gc_val <= 60.0:
+            gc_status = "pass"
+            gc_desc = self.t("primer_gc_pass")
+        elif 30.0 <= gc_val <= 70.0:
+            gc_status = "warn"
+            gc_desc = self.t("primer_gc_warn")
+        else:
+            gc_status = "fail"
+            gc_desc = self.t("primer_gc_fail")
+            
+        if 50.0 <= tm_val <= 65.0:
+            tm_status = "pass"
+            tm_desc = self.t("primer_tm_pass")
+        elif 45.0 <= tm_val <= 70.0:
+            tm_status = "warn"
+            tm_desc = self.t("primer_tm_warn")
+        else:
+            tm_status = "fail"
+            tm_desc = self.t("primer_tm_fail")
+            
+        if 1 <= gc_3end <= 3:
+            gc_3end_status = "pass"
+            gc_3end_desc = self.t("primer_3gc_pass")
+        elif gc_3end == 0 or gc_3end == 4:
+            gc_3end_status = "warn"
+            gc_3end_desc = self.t("primer_3gc_warn")
+        else:
+            gc_3end_status = "fail"
+            gc_3end_desc = self.t("primer_3gc_fail")
+            
+        if dimer_consec <= 3:
+            dimer_status = "pass"
+            dimer_desc = self.t("primer_dimer_pass")
+        elif dimer_consec == 4:
+            dimer_status = "warn"
+            dimer_desc = self.t("primer_dimer_warn")
+        else:
+            dimer_status = "fail"
+            dimer_desc = self.t("primer_dimer_fail")
+            
+        sig_subjects = set()
+        sig_hsps_count = 0
+        high_risk_details = []
+        mod_risk_details = []
+        
+        for idx, h in enumerate(hits):
+            subject_id = h["subject_id"]
+            sbj_start = extract_sbjct_start(h.get("alignment_text", ""))
+            location_str = f"{subject_id} (Pos:{sbj_start})" if sbj_start else subject_id
+            
+            ident_str = h.get("identity", "")
+            match_count = 0
+            align_len = 0
+            ident_pct = 0.0
+            m = re.match(r"(\d+)/(\d+)\s*\((\d+(?:\.\d+)?)\%\)", ident_str)
+            if m:
+                match_count = int(m.group(1))
+                align_len = int(m.group(2))
+                ident_pct = float(m.group(3))
+            else:
+                align_len = abs(h.get("q_end", 0) - h.get("q_start", 0)) + 1
+                match_count = align_len
+                ident_pct = 100.0
+            
+            try:
+                e_val_str = h.get("evalue", "10").strip()
+                if e_val_str.startswith("e"): e_val_str = "1" + e_val_str
+                e_val = float(e_val_str)
+            except ValueError:
+                e_val = 10.0
+                
+            q_end = h.get("q_end", 0)
+            query_length = metrics["length"]
+            three_end_aligned = (q_end >= query_length - 2)
+            
+            if idx > 0:
+                # Off-target hit (HSP level): significant risk if matching length >= 12bp, identity >= 75%, and 3' end hybridizes
+                if align_len >= 12 and ident_pct >= 75.0 and e_val <= 10.0 and three_end_aligned:
+                    detail = self.t("primer_spec_high_detail", subject_id=location_str, align_len=align_len, ident_pct=ident_pct)
+                    high_risk_details.append(detail)
+                    sig_subjects.add(location_str)
+                    sig_hsps_count += 1
+                # Moderate risk if matching length >= 12bp, identity >= 70%, but 3' end does not hybridize well
+                elif align_len >= 12 and ident_pct >= 70.0 and e_val <= 10.0:
+                    detail = self.t("primer_spec_mod_detail", subject_id=location_str, align_len=align_len, ident_pct=ident_pct)
+                    mod_risk_details.append(detail)
+                    sig_subjects.add(location_str)
+                    sig_hsps_count += 1
+            else:
+                if e_val <= 1.0 or ident_pct >= 75.0:
+                    sig_subjects.add(location_str)
+                    sig_hsps_count += 1
+                    
+        num_targets = len(sig_subjects)
+        if not hits:
+            spec_status = "fail"
+            spec_desc = self.t("primer_spec_none")
+        elif high_risk_details:
+            spec_status = "fail"
+            spec_desc = self.t("primer_spec_high_risk", details=", ".join(high_risk_details))
+        elif mod_risk_details:
+            spec_status = "warn"
+            spec_desc = self.t("primer_spec_mod_risk", details=", ".join(mod_risk_details))
+        else:
+            spec_status = "pass"
+            if sig_hsps_count > 1:
+                spec_status = "warn"
+                spec_desc = self.t("primer_spec_multi")
+            else:
+                spec_desc = self.t("primer_spec_single")
+            
+        statuses = [gc_status, tm_status, gc_3end_status, dimer_status, spec_status]
+        if "fail" in statuses:
+            verdict = "fail"
+            verdict_text = self.t("primer_verdict_fail")
+        elif "warn" in statuses:
+            verdict = "warn"
+            verdict_text = self.t("primer_verdict_warn")
+        else:
+            verdict = "pass"
+            verdict_text = self.t("primer_verdict_ok")
+            
+        self.primer_text.insert("end", f"=== {self.t('res_tab_primer')} Report ===\n", "title")
+        self.primer_text.insert("end", f"Query Primer ID: {query_id}\n", "bold")
+        self.primer_text.insert("end", f"Sequence (5'-3'): {metrics['seq']}\n", "normal")
+        self.primer_text.insert("end", f"Length: {metrics['length']} bp\n\n", "normal")
+        
+        self.primer_text.insert("end", "--- Primer Design Metrics ---\n", "header")
+        
+        self.primer_text.insert("end", f"{self.t('primer_gc')} {gc_val:.1f} %  -> ")
+        self.primer_text.insert("end", f"{gc_desc}\n", gc_status)
+        
+        self.primer_text.insert("end", f"{self.t('primer_tm')} {tm_val:.1f} °C  -> ")
+        self.primer_text.insert("end", f"{tm_desc}\n", tm_status)
+        
+        self.primer_text.insert("end", f"{self.t('primer_3gc')} {gc_3end} / 5 bp  -> ")
+        self.primer_text.insert("end", f"{gc_3end_desc}\n", gc_3end_status)
+        
+        self.primer_text.insert("end", f"{self.t('primer_dimer')} {dimer_consec} bp (max complement: {metrics['dimer_total']} bp)  -> ")
+        self.primer_text.insert("end", f"{dimer_desc}\n\n", dimer_status)
+        
+        self.primer_text.insert("end", "--- Specificity & BLAST Check ---\n", "header")
+        self.primer_text.insert("end", f"{self.t('primer_spec')} ")
+        self.primer_text.insert("end", f"{spec_desc}\n", spec_status)
+        if sig_subjects:
+            self.primer_text.insert("end", f"Matched Targets: {', '.join(sorted(sig_subjects))}\n\n", "normal")
+        else:
+            self.primer_text.insert("end", "\n", "normal")
+            
+        self.primer_text.insert("end", f"=====================================\n", "normal")
+        self.primer_text.insert("end", f"{self.t('primer_verdict')} ", "bold")
+        self.primer_text.insert("end", f" {verdict_text} \n", verdict)
+        self.primer_text.insert("end", f"=====================================\n", "normal")
+        
+        reasons = []
+        if verdict == "fail":
+            if gc_status == "fail":
+                reasons.append(self.t("reason_gc_fail"))
+            if tm_status == "fail":
+                reasons.append(self.t("reason_tm_fail"))
+            if gc_3end_status == "fail":
+                reasons.append(self.t("reason_3gc_fail"))
+            if dimer_status == "fail":
+                reasons.append(self.t("reason_dimer_fail"))
+            if spec_status == "fail":
+                if num_targets == 0:
+                    reasons.append(self.t("reason_spec_none"))
+                else:
+                    reasons.append(self.t("reason_spec_offtarget"))
+        elif verdict == "warn":
+            if gc_status == "warn":
+                reasons.append(self.t("reason_gc_warn"))
+            if tm_status == "warn":
+                reasons.append(self.t("reason_tm_warn"))
+            if gc_3end_status == "warn":
+                reasons.append(self.t("reason_3gc_warn"))
+            if dimer_status == "warn":
+                reasons.append(self.t("reason_dimer_warn"))
+            if spec_status == "warn":
+                reasons.append(self.t("reason_spec_multilocus"))
+        else:
+            reasons.append(self.t("reason_excellent_metrics"))
+            reasons.append(self.t("reason_excellent_spec"))
+            
+        self.primer_text.insert("end", "\n".join(reasons) + "\n", "normal")
+        self.primer_text.config(state="disabled")
 
 def get_install_help_text(lang):
     if lang == "zh":

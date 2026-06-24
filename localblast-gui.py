@@ -16,6 +16,8 @@ import subprocess
 import tempfile
 import threading
 import traceback
+import time
+from bisect import bisect_left, bisect_right
 from datetime import datetime
 
 import tkinter as tk
@@ -110,10 +112,18 @@ I18N = {
         "run_status_cancel": "BLAST cancelled",
         "run_status_fail": "BLAST failed",
         "run_status_done": "Done, results loaded in 'View Results' tab",
+        "primer_design_failed_msg": "No primers could be designed with the current settings. Please adjust your parameters (e.g. Tm range, GC range, product size, or flanking length) and try again.",
+        "primer_design_failed_title": "Primer Design Failed",
+        "primer_design_timeout_msg": "Primer candidate search reached the time limit before enough valid pairs were found. Narrow the design ranges or product length range, or relax primer constraints and try again.",
+        "primer_design_timeout_title": "Primer Design Timed Out",
         "remote_warn_title": "Remote BLAST Warning",
         "remote_warn_msg": "You selected NCBI Remote BLAST.\n\nNote: This will send your sequence to NCBI servers and queue it.\nIt may take MINS or HOURS. Continue?",
         "msg_remote_db_err": "Remote DB name (e.g. nr, nt) is required for remote BLAST.",
         "msg_enter_query": "Please enter query sequence.",
+        "msg_db_not_found": "Database '{db}' not found.",
+        "msg_no_db_selected": "No database selected.",
+        "msg_gene_not_found": "Gene/sequence '{gene}' not found in database '{db}'.",
+        "query_placeholder": ">my_query\nATCGATCGATCGATCGATCG\n\n# Or directly input a database gene name to index the whole gene:\n# >genename\n# Or specify a region range and query database:\n# >genename,range=100-200,database=basename\n# >genename,range=100-*,database=basename\n# >genename,range=*-200,database=basename",
         "msg_invalid_seq": "Invalid sequence detected (contains numbers/spaces).\nPlease use 'Clean Seq' first.",
         "msg_select_query_file": "Please select a valid query file.",
         "msg_read_query_err": "Cannot read/validate query file:",
@@ -189,7 +199,6 @@ I18N = {
         "menu_paste": "Paste",
         "menu_delete": "Delete",
         "menu_selectall": "Select All",
-        # New keys
         "del_db_title": "Delete Database",
         "del_db_msg": "Database \"{name}\" was built by this program.\nDo you want to delete all its index files and remove the record, or only delete the history record?",
         "del_db_yes": "Yes (Delete Files & Record)",
@@ -236,12 +245,100 @@ I18N = {
         "reason_spec_multilocus": "- Multiple matches inside the same target gene (multi-locus bind).",
         "reason_excellent_metrics": "- Primer design metrics are excellent.",
         "reason_excellent_spec": "- BLAST database match is highly specific.",
+        "run_primer_design_btn": "Primer Design",
+        "primer_design_win_title": "Primer Design Tool",
+        "primer_param_title": "Primer Design Parameters",
+        "primer_spec_db_title": "Specificity Check DB:",
+        "primer_enable_specificity": "Run specificity check",
+        "primer_start_btn": "Start Primer Design",
+        "primer_target_in_segment": "Design Primers in Current Segment:",
+        "primer_loc_no": "No",
+        "primer_loc_yes": "Yes",
+        "primer_loc_must": "Must be in current segment",
+        "primer_param_tm_range": "Tm Range",
+        "primer_param_opt_tm": "Optimal Tm (°C):",
+        "primer_param_gc_range": "GC Range (%)",
+        "primer_param_len_range": "Primer Length Range",
+        "primer_product_range": "Product Length Range:",
+        "primer_product_seqlen": "SeqLen",
+        "primer_param_up_down_len": "Flanking Length (bp):",
+        "primer_param_max_dimer": "Max Dimer Match (bp):",
+        "primer_param_max_tm_diff": "Max Tm Diff (°C):",
+        "primer_browse_db": "Browse...",
+        "primer_tab_hit_list": "Hit List",
+        "primer_tab_graphic": "Graphical Summary",
+        "primer_tab_align": "Alignment Detail",
+        "primer_col_tree_query": "Query / Primer",
+        "primer_col_tree_tm": "Tm (F/R)",
+        "primer_col_tree_gc": "GC (F/R)",
+        "primer_col_tree_dimer_off": "Dimer / Off-target",
+        "primer_col_tree_product": "Product Size",
+        "primer_tree_val_off": "Dimer: {consec} bp / Off: {off}",
+        "primer_tree_pair_text": "Pair {idx}",
+        "primer_tree_f_text": "Forward Primer",
+        "primer_tree_r_text": "Reverse Primer",
+        "primer_tree_dimer_loc": "Dimer: {dimer} bp (Loc: {start}-{end})",
+        "primer_tab_details": "Primer Details",
+        "primer_export_align_btn": "Save Primer Details",
+        "primer_export_fasta_btn": "Batch Export Primer Sequences",
+        "primer_export_csv_btn": "Export Primer CSV Stats Table",
+        "primer_detail_dimer_info": "  Primer Dimer: Cross: {consec} bp, Forward Self: {f_dimer} bp, Reverse Self: {r_dimer} bp\n",
+        "primer_btn_next_gene": "Next Gene",
+        "primer_btn_set_target": "Set Target",
+        "primer_btn_selected_target": "[Selected]",
+        "primer_design_running": "Designing primers & checking specificity...",
+        "primer_design_only_running": "Designing primers...",
+        "msg_invalid_params": "Please enter valid numeric parameters.",
+        "msg_no_primer_spec": "No primer specificity BLAST performed.",
+        "msg_no_spec_results": "No specificity check BLAST results.",
+        "primer_design_summary": "Primer Design Summary for {subject_id} (Range: {start}-{end})",
+        "primer_query_seq_len": "Query Sequence (Length: {length})",
+        "primer_gene_nav": "Gene {current}/{total}: {gene}",
+        "primer_hsp_align_header": "=== HSP {idx} Alignment (Score: {score} bits, Ident: {ident}) ===   ",
+        "primer_designed_pairs_title": "=== Designed Primer Pairs for {q_id} ===\n\n",
+        "primer_detail_pair_num": "Pair {idx}:\n",
+        "primer_detail_forward": "  Forward: {seq} ({len} bp) (Tm: {tm:.1f}°C, GC: {gc:.1f}%, Position: {start}-{end})\n",
+        "primer_detail_reverse": "  Reverse: {seq} ({len} bp) (Tm: {tm:.1f}°C, GC: {gc:.1f}%, Position: {start}-{end})\n",
+        "primer_detail_product": "  Product Length: {len} bp\n",
+        "primer_detail_offtarget": "  Off-target PCR sites: {count}\n\n",
+        "primer_pair_detail_title": "=== Primer Pair {idx} Details ===\n\n",
+        "primer_detail_f_label": "Forward Primer: {seq}\n",
+        "primer_detail_r_label": "Reverse Primer: {seq}\n",
+        "primer_detail_f_len": "  Length: {len} bp\n",
+        "primer_detail_r_len": "  Length: {len} bp\n",
+        "primer_detail_f_tm": "  Tm: {tm:.1f}°C\n",
+        "primer_detail_r_tm": "  Tm: {tm:.1f}°C\n",
+        "primer_detail_f_gc": "  GC Content: {gc:.1f}%\n",
+        "primer_detail_r_gc": "  GC Content: {gc:.1f}%\n",
+        "primer_detail_f_loc": "  Location (subject): {start}-{end}\n\n",
+        "primer_detail_r_loc": "  Location (subject): {start}-{end}\n\n",
+        "primer_product_mode": "Product Length Mode:",
+        "primer_product_mode_abs": "Absolute Value",
+        "primer_product_mode_rel": "Relative to SeqLen",
+        "msg_warn_db_prot": "Selected BLAST database is a protein database (nucleotide database is required).",
+        "msg_warn_prog_not_blastn": "Selected BLAST program is '{prog}' (blastn or auto is recommended).",
+        "msg_warn_short_mode_off": "Short seq / Primer mode is not checked (recommended for primer design).",
+        "primer_warn_title": "Non-recommended Parameters Warning",
+        "primer_warn_msg": "The following settings are not recommended for primer design:\n\n{issues}\n\nDo you want to apply recommended parameters and continue, continue as is, or cancel?",
+        "primer_warn_apply_rec": "Apply Recommended & Continue",
+        "primer_warn_continue": "Continue as is",
+        "primer_warn_cancel": "Cancel",
+        "primer_f_range_label": "Fwd Design Range",
+        "primer_r_range_label": "Rev Design Range",
+        "primer_mapping_title": "BLAST Mapping Parameters",
+        "primer_mapping_program": "BLAST Program:",
+        "primer_mapping_db": "BLAST Database:",
+        "primer_mapping_evalue": "E-value Threshold:",
+        "primer_mapping_max_seqs": "Max Target Seqs:",
+        "primer_btn_start_blast": "Start BLAST to Find Locus",
+        "primer_btn_rerun_blast": "Re-run BLAST",
+        "msg_select_nucl_db": "Please select a nucleotide database first.",
     },
     "zh": {
         "title": "本地 BLAST 图形界面工具",
         "menu_file": "文件",
-        "menu_save_project": "保存当前比对项目",
-        "menu_load_project": "加载比对项目",
+        "menu_save_project": "保存当前项目",
+        "menu_load_project": "加载项目",
         "menu_import_raw": "载入原始比对结果...",
         "menu_exit": "退出",
         "menu_help": "帮助",
@@ -322,10 +419,18 @@ I18N = {
         "run_status_cancel": "比对已手动取消",
         "run_status_fail": "比对失败",
         "run_status_done": "完成，结果已加载至“查看结果”标签",
+        "primer_design_failed_msg": "未能成功设计出引物。当前参数设置下无法设计出符合要求的引物，请调整参数（例如Tm范围、GC范围、产物长度范围或延伸长度）后重试。",
+        "primer_design_failed_title": "设计引物失败",
+        "primer_design_timeout_msg": "引物候选搜索达到时间限制，尚未找到足够的有效引物对。请缩小设计范围或产物长度范围，或适当放宽引物筛选条件后重试。",
+        "primer_design_timeout_title": "引物设计超时",
         "remote_warn_title": "远程比对警告",
         "remote_warn_msg": "您勾选了【使用 NCBI 远程比对】。\n\n注意：这可能需要花费【数十分钟甚至数小时】，是否确定继续？",
         "msg_remote_db_err": "使用远程比对时必须填写远程库名（如 nr, nt）",
         "msg_enter_query": "请输入查询序列",
+        "msg_db_not_found": "未找到数据库 '{db}'。",
+        "msg_no_db_selected": "未选择数据库。",
+        "msg_gene_not_found": "未在数据库 '{db}' 中找到基因/序列 '{gene}'。",
+        "query_placeholder": ">my_query\nATCGATCGATCGATCGATCG\n\n# 或直接输入数据库基因名以整个基因作为索引：\n# >基因名\n# 或指定区间范围与查询数据库：\n# >基因名,range=100-200,database=basename\n# >基因名,range=100-*,database=basename\n# >基因名,range=*-200,database=basename",
         "msg_invalid_seq": "检测到序列行中包含非法字符。\n请先点击【序列清洗】按钮清理。",
         "msg_select_query_file": "请选择有效的查询文件",
         "msg_read_query_err": "无法读取或验证查询文件:",
@@ -384,8 +489,8 @@ I18N = {
         "param_help_msg": "【高级比对参数说明】\n\nE-value 阈值:\n   越小越严格（默认10）。比如填写 '1e-5'。\n\n最大显示比对数:\n   限制返回的 Hit 数量（默认20）。\n\n得分矩阵 (Matrix):\n   用于蛋白比对（blastp/blastx）。BLOSUM62适合大多数情况。\n\n其他参数:\n   可以直接填入 BLAST 命令行原生参数。\n   例如：-perc_identity 95 -word_size 11\n\n短序列 / 引物模式:\n   如果查询序列很短（15~30bp），请勾选此项。",
         "tip_revcomp": "✅ 序列已反向互补",
         "tip_clean": "✅ 序列已清洗",
-        "msg_save_project_title": "保存比对项目",
-        "msg_load_project_title": "加载比对项目",
+        "msg_save_project_title": "保存当前项目",
+        "msg_load_project_title": "加载项目",
         "msg_export_raw_title": "保存完整原始报告",
         "msg_export_align_title": "保存单条对齐视图",
         "msg_export_csv_title": "保存结果统计表",
@@ -401,7 +506,6 @@ I18N = {
         "menu_paste": "粘贴",
         "menu_delete": "删除",
         "menu_selectall": "全选",
-        # New keys
         "del_db_title": "删除数据库",
         "del_db_msg": "数据库 \"{name}\" 是由本程序构建的。\n您是要【删除全部物理索引文件】并移除记录，还是【仅从历史中删除记录】（保留物理文件）？",
         "del_db_yes": "是 (连同物理文件一起删除)",
@@ -409,8 +513,8 @@ I18N = {
         "del_db_cancel": "取消",
         "msg_invalid_blast_fmt": "无效的 BLAST 输出格式。需要标准的成对比对文本输出格式 (-outfmt 0)。",
         "msg_load_raw_fail": "载入原始比对输出失败: {err}",
-        "msg_save_project_fail": "保存比对项目失败: {err}",
-        "msg_load_project_fail": "加载比对项目失败: {err}",
+        "msg_save_project_fail": "保存项目失败: {err}",
+        "msg_load_project_fail": "加载项目失败: {err}",
         "msg_create_dir_fail": "无法创建输出目录: {err}",
         "msg_purge_hist_fail": "清除历史记录失败: {err}",
         "msg_export_csv_fail": "导出 CSV 统计表失败: {err}",
@@ -448,6 +552,94 @@ I18N = {
         "reason_spec_multilocus": "- 在同一靶标基因内匹配到多个位置，可能有非特异性扩增。",
         "reason_excellent_metrics": "- 各项物理指标优秀，无二聚体风险。",
         "reason_excellent_spec": "- BLAST 检索显示特异性良好，仅存在唯一匹配的目的靶标。",
+        "run_primer_design_btn": "引物设计",
+        "primer_design_win_title": "引物设计工具",
+        "primer_param_title": "引物设计参数",
+        "primer_spec_db_title": "特异性匹配数据库:",
+        "primer_enable_specificity": "进行特异性匹配",
+        "primer_start_btn": "开始引物设计",
+        "primer_target_in_segment": "是否可在当前序列片段中进行引物设计:",
+        "primer_loc_no": "否",
+        "primer_loc_yes": "是",
+        "primer_loc_must": "必须在当前序列片段",
+        "primer_param_tm_range": "Tm值范围",
+        "primer_param_opt_tm": "最佳 Tm (°C):",
+        "primer_param_gc_range": "GC值范围",
+        "primer_param_len_range": "引物长度范围",
+        "primer_product_range": "产物长度范围:",
+        "primer_product_seqlen": "序列长度",
+        "primer_param_up_down_len": "上下游延伸长度 (bp):",
+        "primer_param_max_dimer": "最大引物二聚体匹配 (bp):",
+        "primer_param_max_tm_diff": "最大退火温度差 (°C):",
+        "primer_browse_db": "浏览...",
+        "primer_tab_hit_list": "命中列表",
+        "primer_tab_graphic": "图形分布",
+        "primer_tab_align": "对齐详情",
+        "primer_col_tree_query": "查询序列 / 引物",
+        "primer_col_tree_tm": "Tm (上游/下游)",
+        "primer_col_tree_gc": "GC含量 (上游/下游)",
+        "primer_col_tree_dimer_off": "二聚体 / 脱靶数",
+        "primer_col_tree_product": "产物长度",
+        "primer_tree_val_off": "二聚体: {consec} bp / 脱靶: {off}",
+        "primer_tree_pair_text": "引物对 {idx}",
+        "primer_tree_f_text": "正向引物",
+        "primer_tree_r_text": "反向引物",
+        "primer_tree_dimer_loc": "二聚体: {dimer} bp (位置: {start}-{end})",
+        "primer_tab_details": "引物详情",
+        "primer_export_align_btn": "保存引物详情",
+        "primer_export_fasta_btn": "批量导出引物序列",
+        "primer_export_csv_btn": "导出引物结果统计表",
+        "primer_detail_dimer_info": "  引物二聚体: 相互二聚体: {consec} bp, 正向自互补: {f_dimer} bp, 反向自互补: {r_dimer} bp\n",
+        "primer_btn_next_gene": "下一个基因",
+        "primer_btn_set_target": "设为靶位点",
+        "primer_btn_selected_target": "[已选择]",
+        "primer_design_running": "正在设计引物并检查特异性...",
+        "primer_design_only_running": "正在设计引物...",
+        "msg_invalid_params": "请输入有效的数值参数。",
+        "msg_no_primer_spec": "未进行引物特异性 BLAST 检索。",
+        "msg_no_spec_results": "无特异性检查 BLAST 结果。",
+        "primer_design_summary": "{subject_id}的引物设计摘要（序列对应范围：{start}-{end}）",
+        "primer_query_seq_len": "查询序列 (长度: {length})",
+        "primer_gene_nav": "基因 {current}/{total}: {gene}",
+        "primer_hsp_align_header": "=== HSP {idx} 对齐详情 (得分: {score} bits, 一致性: {ident}) ===   ",
+        "primer_designed_pairs_title": "=== 针对 {q_id} 设计 of 引物对 ===\n\n",
+        "primer_detail_pair_num": "引物对 {idx}:\n",
+        "primer_detail_forward": "  正向引物: {seq} ({len} bp) (Tm: {tm:.1f}°C, GC: {gc:.1f}%, 位置: {start}-{end})\n",
+        "primer_detail_reverse": "  反向引物: {seq} ({len} bp) (Tm: {tm:.1f}°C, GC: {gc:.1f}%, 位置: {start}-{end})\n",
+        "primer_detail_product": "  产物长度: {len} bp\n",
+        "primer_detail_offtarget": "  非特异性扩增位点数: {count}\n\n",
+        "primer_pair_detail_title": "=== 引物对 {idx} 详细信息 ===\n\n",
+        "primer_detail_f_label": "正向引物: {seq}\n",
+        "primer_detail_r_label": "反向引物: {seq}\n",
+        "primer_detail_f_len": "  长度: {len} bp\n",
+        "primer_detail_r_len": "  长度: {len} bp\n",
+        "primer_detail_f_tm": "  Tm: {tm:.1f}°C\n",
+        "primer_detail_r_tm": "  Tm: {tm:.1f}°C\n",
+        "primer_detail_f_gc": "  GC 含量: {gc:.1f}%\n",
+        "primer_detail_r_gc": "  GC 含量: {gc:.1f}%\n",
+        "primer_detail_f_loc": "  基因组位置 (靶序列): {start}-{end}\n\n",
+        "primer_detail_r_loc": "  基因组位置 (靶序列): {start}-{end}\n\n",
+        "primer_product_mode": "产物长度模式:",
+        "primer_product_mode_abs": "绝对值",
+        "primer_product_mode_rel": "相对值 (SeqLen+)",
+        "msg_warn_db_prot": "当前选择的数据库为蛋白质数据库（必须使用核酸数据库进行引物设计）。",
+        "msg_warn_prog_not_blastn": "当前选择的比对程序为 '{prog}'（推荐使用 blastn 或 自动选择）。",
+        "msg_warn_short_mode_off": "未勾选 “短序列 / 引物模式”（引物设计强烈推荐开启该模式）。",
+        "primer_warn_title": "使用不推荐参数提示",
+        "primer_warn_msg": "检测到以下参数设置可能不适合引物设计：\n\n{issues}\n\n您是否要一键应用推荐参数并继续，还是使用当前参数继续，或者取消？",
+        "primer_warn_apply_rec": "一键应用推荐参数并继续",
+        "primer_warn_continue": "继续使用当前参数",
+        "primer_warn_cancel": "取消",
+        "primer_f_range_label": "正向序列设计范围",
+        "primer_r_range_label": "反向序列设计范围",
+        "primer_mapping_title": "BLAST 定位参数",
+        "primer_mapping_program": "BLAST 程序:",
+        "primer_mapping_db": "BLAST 数据库:",
+        "primer_mapping_evalue": "期望值阈值 (E-value):",
+        "primer_mapping_max_seqs": "最大比对目标序列数:",
+        "primer_btn_start_blast": "开始blast寻找位点",
+        "primer_btn_rerun_blast": "重新blast",
+        "msg_select_nucl_db": "请选择核酸数据库。",
     }
 }
 
@@ -472,7 +664,7 @@ class ConsoleEnglishFormatter(logging.Formatter):
     Also normalizes log levels (INFO, ERROR, etc.) into English format / 同时负责将日志标记（INFO, ERROR等）统一为英文格式
     """
     def format(self, record):
-        # Reserved hook: For any hardcoded Chinese logs in the future, perform translation or cleaning here
+        # Reserved hook for future log normalization. / 预留给后续日志规范化处理。
         return super().format(record)
 
 class TkinterLogHandler(logging.Handler):
@@ -510,11 +702,11 @@ class TkinterLogHandler(logging.Handler):
             widget.see("end")
             widget.config(state="disabled")
 
-# Initialize the root logger
+# Initialize the root logger. / 初始化根日志对象。
 logger = logging.getLogger("BlastGUI")
 logger.setLevel(logging.INFO)
 
-# Set up console handler (forcing English identifiers)
+# Keep console log metadata in English for easier external debugging. / 控制台日志元信息保持英文，便于外部排查。
 console_handler = logging.StreamHandler(sys.stdout)
 console_formatter = ConsoleEnglishFormatter('%(asctime)s [%(levelname)s] (%(filename)s:%(lineno)d) %(message)s', datefmt='%Y-%m-%d %H:%M:%S')
 console_handler.setFormatter(console_formatter)
@@ -552,13 +744,52 @@ def setup_file_logger(logfile_path):
 BLAST_PROGRAMS = ["blastn", "blastp", "blastx", "tblastn", "tblastx"]
 BLAST_BUILD_TOOL = "makeblastdb"
 CONFIG_FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "local_blast_dbs", "config.json")
+DNA_COMPLEMENT = str.maketrans("ACGTUNacgtun", "TGCAANtgcaan")
+PRIMER_SPECIFICITY_PAIR_LIMIT = 300
+PRIMER_DESIGN_QUERY_TIME_LIMIT_SEC = 45.0
+PRIMER_FORWARD_CANDIDATE_LIMIT = 720
+PRIMER_REVERSE_CANDIDATE_LIMIT = 1200
+PRIMER_PAIR_WINDOW_LIMIT = 90
+PRIMER_PAIR_POOL_MULTIPLIER = 4
+
+
+def reverse_complement(seq):
+    return seq.translate(DNA_COMPLEMENT)[::-1]
+
+
+def clean_dna_seq(seq):
+    return re.sub(r"[^ACGTUN]", "", seq.upper().strip())
+
+
+def center_window_on_parent(window, parent):
+    window.update_idletasks()
+    width = window.winfo_width()
+    height = window.winfo_height()
+    parent_width = max(parent.winfo_width(), 1)
+    parent_height = max(parent.winfo_height(), 1)
+    x = parent.winfo_rootx() + (parent_width - width) // 2
+    y = parent.winfo_rooty() + (parent_height - height) // 2
+    window.geometry(f"+{x}+{y}")
+
+
+def pack_dialog_icon(parent, kind="info"):
+    palette = {
+        "info": ("i", "#2f6f9f"),
+        "warning": ("!", "#b7791f"),
+        "error": ("x", "#b83232"),
+        "question": ("?", "#2f6f9f"),
+    }
+    text, color = palette.get(kind, palette["info"])
+    icon = ttk.Label(parent, text=text, font=("TkDefaultFont", 26, "bold"), foreground=color, width=2, anchor="center")
+    icon.pack(side="left", anchor="n", padx=(0, 14), pady=(2, 0))
+    return icon
 
 # =========================================================
 # Selectable UI Components / 可选择的界面组件
 # =========================================================
 
 class SelectableMessageDialog(tk.Toplevel):
-    def __init__(self, parent, title, message, is_error=False):
+    def __init__(self, parent, title, message, is_error=False, kind=None):
         super().__init__(parent)
         self.title(title)
         self.geometry("500x250")
@@ -566,23 +797,10 @@ class SelectableMessageDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
         
-        # Center relative to parent
-        self.update_idletasks()
-        pw = parent.winfo_width()
-        ph = parent.winfo_height()
-        px = parent.winfo_rootx()
-        py = parent.winfo_rooty()
-        w = self.winfo_width()
-        h = self.winfo_height()
-        x = px + (pw - w) // 2
-        y = py + (ph - h) // 2
-        self.geometry(f"+{x}+{y}")
-        
         content_frm = ttk.Frame(self, padding=15)
         content_frm.pack(fill="both", expand=True)
         
-        symbol_lbl = ttk.Label(content_frm, text="❌" if is_error else "ℹ️", font=("Arial", 28))
-        symbol_lbl.pack(side="left", anchor="n", padx=(0, 15))
+        pack_dialog_icon(content_frm, kind or ("error" if is_error else "info"))
         
         text_frm = ttk.Frame(content_frm)
         text_frm.pack(side="left", fill="both", expand=True)
@@ -611,6 +829,7 @@ class SelectableMessageDialog(tk.Toplevel):
         
         self.bind("<Return>", lambda e: self.destroy())
         self.bind("<Escape>", lambda e: self.destroy())
+        center_window_on_parent(self, parent)
         
         self.wait_window(self)
 
@@ -639,7 +858,7 @@ class SelectableLabel(tk.Entry):
             state="readonly", takefocus=False, **kwargs
         )
         
-        # Trace variable changes to dynamically update width
+        # Keep readonly labels compact as translated text changes. / 翻译文本变化时保持只读标签宽度紧凑。
         self._trace_id = self.var.trace_add("write", lambda *args: self._adjust_width())
         self._adjust_width()
         
@@ -695,53 +914,53 @@ STANDARD_GENETIC_CODE = {
 
 def get_genetic_code(table_id=1):
     code = STANDARD_GENETIC_CODE.copy()
-    if table_id == 2:  # Vertebrate Mitochondrial
+    if table_id == 2:
         code.update({'AGA': '_', 'AGG': '_', 'ATA': 'M', 'TGA': 'W'})
-    elif table_id == 3:  # Yeast Mitochondrial
+    elif table_id == 3:
         code.update({'ATA': 'M', 'TGA': 'W', 'CTA': 'T', 'CTC': 'T', 'CTG': 'T', 'CTT': 'T'})
-    elif table_id == 4:  # Mold, Protozoan, Coelenterate Mitochondrial and Mycoplasma/Spiroplasma
+    elif table_id == 4:
         code.update({'TGA': 'W'})
-    elif table_id == 5:  # Invertebrate Mitochondrial
+    elif table_id == 5:
         code.update({'AGA': 'S', 'AGG': 'S', 'ATA': 'M', 'TGA': 'W'})
-    elif table_id == 6:  # Ciliate, Dasycladacean and Hexamita Nuclear
+    elif table_id == 6:
         code.update({'TAA': 'Q', 'TAG': 'Q'})
-    elif table_id == 9:  # Echinoderm and Flatworm Mitochondrial
+    elif table_id == 9:
         code.update({'AAA': 'N', 'AGA': 'S', 'AGG': 'S', 'ATA': 'M', 'TGA': 'W'})
-    elif table_id == 10:  # Euplotid Nuclear
+    elif table_id == 10:
         code.update({'TGA': 'C'})
-    elif table_id == 11:  # Bacterial, Archaeal and Plant Plastid
-        pass  # Same as Standard
-    elif table_id == 12:  # Alternative Yeast Nuclear
+    elif table_id == 11:
+        pass
+    elif table_id == 12:
         code.update({'CTG': 'S'})
-    elif table_id == 13:  # Ascidian Mitochondrial
+    elif table_id == 13:
         code.update({'AGA': 'G', 'AGG': 'G', 'ATA': 'M', 'TGA': 'W'})
-    elif table_id == 14:  # Alternative Flatworm Mitochondrial
+    elif table_id == 14:
         code.update({'AAA': 'N', 'AGA': 'S', 'AGG': 'S', 'ATA': 'M', 'TGA': 'W', 'TAA': 'Y'})
-    elif table_id == 16:  # Chlorophycean Mitochondrial
+    elif table_id == 16:
         code.update({'TAG': 'L'})
-    elif table_id == 21:  # Trematode Mitochondrial
+    elif table_id == 21:
         code.update({'AAA': 'N', 'AGA': 'S', 'AGG': 'S', 'ATA': 'M', 'TGA': 'W', 'TAA': 'Y'})
-    elif table_id == 22:  # Scenedesmus obliquus Mitochondrial
+    elif table_id == 22:
         code.update({'TCA': '_', 'TAG': 'L'})
-    elif table_id == 23:  # Thraustochytrium Mitochondrial
+    elif table_id == 23:
         code.update({'TTA': '_'})
-    elif table_id == 24:  # Rhabdopleuridae Mitochondrial
+    elif table_id == 24:
         code.update({'AGA': 'S', 'AGG': 'K', 'ATA': 'M', 'TGA': 'W'})
-    elif table_id == 25:  # Candidate Division SR1 and Gracilibacteria
+    elif table_id == 25:
         code.update({'TGA': 'G'})
-    elif table_id == 26:  # Pachysolen tannophilus Nuclear
+    elif table_id == 26:
         code.update({'CTG': 'A'})
-    elif table_id == 27:  # Karyorelict Nuclear
+    elif table_id == 27:
         code.update({'TAA': 'Q', 'TAG': 'Q', 'TGA': 'W'})
-    elif table_id == 28:  # Condylostoma Nuclear
+    elif table_id == 28:
         code.update({'TAA': 'Q', 'TAG': 'Q', 'TGA': 'W'})
-    elif table_id == 29:  # Mesodinium Nuclear
+    elif table_id == 29:
         code.update({'TAA': 'Y', 'TAG': 'Y'})
-    elif table_id == 30:  # Peritrich Nuclear
+    elif table_id == 30:
         code.update({'TAA': 'E', 'TAG': 'E'})
-    elif table_id == 31:  # Microsporidian Mitochondrial
+    elif table_id == 31:
         code.update({'TGA': 'W'})
-    elif table_id == 33:  # Green Algal Mitochondrial
+    elif table_id == 33:
         code.update({'TAG': 'L', 'TCA': '_'})
     return code
 
@@ -894,7 +1113,7 @@ def load_db_records():
         prefix = format_path(prefix)
         if os.path.exists(prefix + ".nin") or os.path.exists(prefix + ".pin"):
             records.append((prefix, is_created))
-            item["prefix"] = prefix # Keep formatted in config
+            item["prefix"] = prefix
             new_db_records.append(item)
         else:
             updated = True
@@ -1011,8 +1230,38 @@ def get_monospace_font():
 # Core Refactoring: System Call Functions with Elegant Logging Support / 核心重构：支持优雅 Logging 的系统调用函数
 # =========================================================
 
+def to_windows_path(path):
+    if not path:
+        return path
+    if sys.platform != "win32" and isinstance(path, str) and (path.startswith("/") or "/" in path):
+        if path.startswith("-"):
+            return path
+        try:
+            proc = subprocess.run(["wslpath", "-w", path], capture_output=True, text=True)
+            if proc.returncode == 0:
+                return proc.stdout.strip()
+        except Exception:
+            pass
+    return path
+
+
 def run_command(cmd_list, timeout=None, proc_store=None):
     """Asynchronously stream process output to logs at appropriate log levels / 通过系统标准流，将进程流以不同的日志级别异步输出"""
+    if cmd_list and len(cmd_list) > 0:
+        exe = cmd_list[0]
+        resolved_exe = shutil.which(exe)
+        if not resolved_exe and sys.platform != "win32":
+            resolved_exe = shutil.which(exe + ".exe")
+        if resolved_exe:
+            cmd_list = [resolved_exe] + cmd_list[1:]
+            
+            # Convert Linux paths when WSL launches Windows BLAST binaries. / 当 WSL 调用 Windows 版 BLAST 时转换路径。
+            if sys.platform != "win32" and resolved_exe.lower().endswith(".exe"):
+                new_cmd = [resolved_exe]
+                for arg in cmd_list[1:]:
+                    new_cmd.append(to_windows_path(str(arg)))
+                cmd_list = new_cmd
+
     cmd_str = " ".join(str(x) for x in cmd_list)
     logger.info(f"Executing external command: {cmd_str}")
     
@@ -1022,7 +1271,6 @@ def run_command(cmd_list, timeout=None, proc_store=None):
         try:
             for line in stream:
                 out_lines.append(line)
-                # Asynchronously dispatch stdout to DEBUG log level
                 logger.debug(f"[BLAST STDOUT] {line.rstrip()}")
         except Exception:
             pass
@@ -1031,7 +1279,6 @@ def run_command(cmd_list, timeout=None, proc_store=None):
         try:
             for line in stream:
                 err_lines.append(line)
-                # Dispatch external tool stderr to WARNING level for visibility
                 logger.warning(f"[BLAST STDERR] {line.rstrip()}")
         except Exception:
             pass
@@ -1213,8 +1460,7 @@ def extract_sbjct_start(alignment_text):
 
 
 def calculate_primer_metrics(seq):
-    seq = seq.upper().strip()
-    seq = re.sub(r"[^ACGTUN]", "", seq)
+    seq = clean_dna_seq(seq)
     length = len(seq)
     if length == 0:
         return {
@@ -1236,8 +1482,7 @@ def calculate_primer_metrics(seq):
     last_5 = seq[-5:] if length >= 5 else seq
     gc_3end = last_5.count('G') + last_5.count('C')
     
-    mapping = str.maketrans("ATGCN", "TACGN")
-    rev_seq = seq.translate(mapping)[::-1]
+    rev_seq = reverse_complement(seq)
     
     dimer_consec = 0
     dimer_total = 0
@@ -1286,18 +1531,13 @@ class CustomDeleteDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
         
-        # Center dialog
-        self.update_idletasks()
-        width = self.winfo_width()
-        height = self.winfo_height()
-        x = parent.winfo_rootx() + (parent.winfo_width() // 2) - (width // 2)
-        y = parent.winfo_rooty() + (parent.winfo_height() // 2) - (height // 2)
-        self.geometry(f"+{x}+{y}")
-        
         self.result = "cancel"
         
-        lbl = ttk.Label(self, text=message, justify="left", wraplength=460)
-        lbl.pack(fill="both", expand=True, padx=20, pady=20)
+        content_frm = ttk.Frame(self, padding=20)
+        content_frm.pack(fill="both", expand=True)
+        pack_dialog_icon(content_frm, "warning")
+        lbl = ttk.Label(content_frm, text=message, justify="left", wraplength=400)
+        lbl.pack(side="left", fill="both", expand=True)
         
         btn_frm = ttk.Frame(self)
         btn_frm.pack(fill="x", side="bottom", pady=(0, 15))
@@ -1319,6 +1559,7 @@ class CustomDeleteDialog(tk.Toplevel):
         ttk.Button(btn_frm, text=cancel_text, command=on_cancel).pack(side="right", padx=(10, 20))
         
         self.protocol("WM_DELETE_WINDOW", on_cancel)
+        center_window_on_parent(self, parent)
         self.wait_window(self)
 
 
@@ -1330,7 +1571,7 @@ class BlastGUI(tk.Tk):
     def __init__(self, default_level=logging.INFO):
         super().__init__()
         
-        # Apply initial configurations and multilingual support
+        # Load persisted UI language before building widgets. / 构建控件前先加载持久化语言设置。
         self.app_config = load_config()
         self.lang = self.app_config.get("lang", "en")
         
@@ -1338,7 +1579,7 @@ class BlastGUI(tk.Tk):
         self.geometry("1020x750")
         self.minsize(920, 650)
 
-        # Tkinter reactive state binding variables
+        # Tkinter variables back widgets and survive language refreshes. / Tkinter 变量绑定控件，并在语言刷新时保留状态。
         self.db_prefix_var = tk.StringVar()
         self.db_type_var = tk.StringVar(value="auto")
         self.query_mode_var = tk.StringVar(value="text")
@@ -1353,7 +1594,6 @@ class BlastGUI(tk.Tk):
         self.remote_db_var = tk.StringVar(value="nr")
         self.highlight_mode_var = tk.StringVar(value="mismatch")
 
-        # Persistent path, param and status variables to survive refresh/language switch
         self.db_fasta_var = tk.StringVar()
         self.db_name_var = tk.StringVar(value="mydb")
         self.db_out_dir_var = tk.StringVar()
@@ -1369,7 +1609,7 @@ class BlastGUI(tk.Tk):
         self.filter_var.trace_add("write", lambda *args: self._populate_results() if hasattr(self, "result_tree") else None)
         self.action_tips_var = tk.StringVar()
 
-        # Temporary Data Cache Buffer
+        # Runtime caches for parsed BLAST results and lazy raw-output rendering. / 运行期缓存 BLAST 解析结果，并支持原始输出延迟渲染。
         self.last_raw_output = ""
         self.last_parsed = None
         self.current_query_seqs = {}
@@ -1383,22 +1623,20 @@ class BlastGUI(tk.Tk):
         self._loaded_lines_count = 0
         self.db_log_history = []
 
-        # Initialize Control Flow UI Components
         self._build_menu()
         self._build_layout()
 
-        # [Core Assembly]: Register custom Handler to stream log updates into the scrolled log widget / 【核心组装】：挂载特定 Handler 将实时日志完美推送到刚才初始化的滚动日志框内
+        # Stream logs into the Tk text widget without touching Tk from worker threads. / 将日志推送到 Tk 文本框，同时避免工作线程直接操作 Tk。
         self.tk_handler = TkinterLogHandler(self)
         self.tk_handler.setFormatter(logging.Formatter('[%(levelname)s] %(message)s'))
         logger.addHandler(self.tk_handler)
 
-        # Apply default log level supplied by command line args
         self._update_log_level_state(default_level)
 
         logger.info("Application framework completely booted inside MainThread.")
         self._check_env_on_start()
 
-        # Setup class-level Entry undo/redo mechanism
+        # Add lightweight undo/redo to Entry widgets that lack native history. / 为缺少原生历史的 Entry 控件补充轻量撤销/重做。
         def on_entry_focus(event):
             widget = event.widget
             if not hasattr(widget, "_undo_stack"):
@@ -1409,7 +1647,7 @@ class BlastGUI(tk.Tk):
             widget = event.widget
             if event.keysym in ("Control_L", "Control_R", "Shift_L", "Shift_R", "Alt_L", "Alt_R", "Meta_L", "Meta_R"):
                 return
-            if event.state & 0x4: # Control key is held
+            if event.state & 0x4:
                 return
             if not hasattr(widget, "_undo_stack"):
                 widget._undo_stack = [widget.get()]
@@ -1461,7 +1699,7 @@ class BlastGUI(tk.Tk):
                 self.bind_class(entry_cls, "<Command-y>", on_entry_redo)
                 self.bind_class(entry_cls, "<Command-Y>", on_entry_redo)
 
-            # Setup class-level right-click context menu bindings
+            # Bind one localized context menu to all entry widgets. / 为所有输入框绑定同一个本地化右键菜单。
             self.bind_class(entry_cls, "<Button-3>", self._show_context_menu)
             self.bind_class(entry_cls, "<Button-2>", self._show_context_menu)
 
@@ -1489,13 +1727,12 @@ class BlastGUI(tk.Tk):
 
     def _show_context_menu(self, event):
         widget = event.widget
-        # Focus on the widget first to show active selection color (blue)
+        # Focus first so the active selection is visible before the menu opens. / 先聚焦控件，使菜单打开前选区可见。
         try: widget.focus_set()
         except Exception: pass
 
         menu = tk.Menu(widget, tearoff=0)
 
-        # Check if the widget is editable
         state = "normal"
         try: state = str(widget.cget("state"))
         except Exception: pass
@@ -1509,14 +1746,12 @@ class BlastGUI(tk.Tk):
             try: has_selection = bool(widget.tag_ranges("sel"))
             except Exception: pass
 
-        # Check clipboard
         has_clipboard = False
         try:
             has_clipboard = bool(self.clipboard_get())
         except Exception:
             pass
 
-        # Check undo/redo
         has_undo = False
         has_redo = False
         if is_editable:
@@ -1596,7 +1831,7 @@ class BlastGUI(tk.Tk):
         if hasattr(self, "log_btn"):
             self.log_btn.config(text=f"{self.t('menu_loglevel')}: {curr_level_name}")
         
-        # Save to config if it's different from the loaded config
+        # Avoid rewriting config when the selected level is unchanged. / 日志等级未变化时避免重复写配置。
         if hasattr(self, "app_config"):
             if self.app_config.get("loglevel") != curr_level_name:
                 self.app_config["loglevel"] = curr_level_name
@@ -1640,7 +1875,7 @@ class BlastGUI(tk.Tk):
             self.run_db_label_var.set(self.t("run_db_none"))
             self.db_prefix_var.set("")
 
-        # Re-translate current run status
+        # Re-render the remembered status key after language changes. / 语言切换后按已记录的状态键重新渲染文本。
         self.run_status_var.set(self.t(getattr(self, "_run_status_key", "run_status_ready"), **getattr(self, "_run_status_kwargs", {})))
 
         if self.last_parsed:
@@ -1656,7 +1891,6 @@ class BlastGUI(tk.Tk):
         left_menu_frm = ttk.Frame(self.menubar_frame)
         left_menu_frm.pack(side="left")
         
-        # File
         file_btn = ttk.Menubutton(left_menu_frm, text=self.t("menu_file"))
         file_btn.pack(side="left", padx=5)
         file_menu = tk.Menu(file_btn, tearoff=0)
@@ -1668,7 +1902,6 @@ class BlastGUI(tk.Tk):
         file_menu.add_command(label=self.t("menu_exit"), command=self.quit)
         file_btn["menu"] = file_menu
         
-        # Help
         help_btn = ttk.Menubutton(left_menu_frm, text=self.t("menu_help"))
         help_btn.pack(side="left", padx=5)
         help_menu = tk.Menu(help_btn, tearoff=0)
@@ -1676,7 +1909,6 @@ class BlastGUI(tk.Tk):
         help_menu.add_command(label=self.t("menu_check_env"), command=self._check_env_manual)
         help_btn["menu"] = help_menu
         
-        # Language
         lang_btn = ttk.Menubutton(self.menubar_frame, text=f"{self.t('menu_lang')}: {self.t('lang_name')}")
         lang_btn.pack(side="right", padx=10)
         lang_menu = tk.Menu(lang_btn, tearoff=0)
@@ -1684,7 +1916,6 @@ class BlastGUI(tk.Tk):
         lang_menu.add_command(label="简体中文", command=lambda: self._change_lang("zh"))
         lang_btn["menu"] = lang_menu
 
-        # Log Level Filter Menu
         curr_level_name = logging.getLevelName(logger.getEffectiveLevel())
         self.log_btn = ttk.Menubutton(self.menubar_frame, text=f"{self.t('menu_loglevel')}: {curr_level_name}")
         self.log_btn.pack(side="right", padx=5)
@@ -1733,7 +1964,7 @@ class BlastGUI(tk.Tk):
         SelectableMessageDialog(self, title, message, is_error=False)
 
     def _on_save_project(self):
-        if not self.last_raw_output:
+        if not self.last_raw_output and not getattr(self, "primer_design_results", None):
             self.show_info(self.t("menu_help"), self.t("msg_save_no_res"))
             return
         path = filedialog.asksaveasfilename(
@@ -1748,6 +1979,9 @@ class BlastGUI(tk.Tk):
             "db_prefix": format_path(getattr(self, "_current_db_prefix", "")),
             "db_type": getattr(self, "_current_db_type", ""),
             "timestamp": datetime.now().isoformat(),
+            "is_primer_design_project": getattr(self, "is_primer_design_project", False),
+            "primer_design_results": getattr(self, "primer_design_results", None),
+            "last_parsed_primers": getattr(self, "last_parsed_primers", None),
             "options": {
                 "query_mode": "text", "query_text": self._get_query_content(),
                 "query_file": format_path(self.query_file_var.get()), "query_type": self.query_type_var.get(),
@@ -1774,6 +2008,9 @@ class BlastGUI(tk.Tk):
             with open(path, "r", encoding="utf-8") as f: data = json.load(f)
             self.last_raw_output = data.get("raw_output", "")
             self.last_parsed = data.get("parsed", [])
+            self.is_primer_design_project = data.get("is_primer_design_project", False)
+            self.primer_design_results = data.get("primer_design_results", None)
+            self.last_parsed_primers = data.get("last_parsed_primers", None)
             self._current_db_prefix = format_path(data.get("db_prefix", ""))
             self._current_db_type = data.get("db_type", "")
             self.run_db_label_var.set(f"{self._current_db_prefix} ({self.t('db_type_label')} {self._current_db_type})")
@@ -1803,7 +2040,9 @@ class BlastGUI(tk.Tk):
             self._set_raw_text_content(self.last_raw_output)
             self.notebook.select(self.tab_result)
             has_primer = hasattr(self, "primer_tab") and str(self.primer_tab) in self.right_notebook.tabs()
-            if self.short_seq_mode_var.get() and has_primer:
+            if self.is_primer_design_project:
+                self.right_notebook.select(self.summary_tab)
+            elif self.short_seq_mode_var.get() and has_primer:
                 self.right_notebook.select(self.primer_tab)
             else:
                 self.right_notebook.select(self.summary_tab)
@@ -1861,7 +2100,7 @@ class BlastGUI(tk.Tk):
             self.progress.stop()
             self.status_var.set(status_text or self.t("status_ready"))
 
-    # ---------------- Tab1: Core Log Stream Mount Area / 核心日志流挂载区 ----------------
+    # ---------------- Tab 1: Database Builder / 标签页 1：数据库构建 ----------------
     def _build_tab_db(self, parent):
         pad = {"padx": 8, "pady": 6}
         self.db_frm = ttk.LabelFrame(parent, text=self.t("db_frm_title"))
@@ -1888,7 +2127,6 @@ class BlastGUI(tk.Tk):
 
         ttk.Button(self.db_frm, text=self.t("db_build_btn"), command=self._on_build_db).grid(row=4, column=1, sticky="w", **pad)
 
-        # Core Improvement: (I18N dictionary has been moved to the top of the file for easier maintenance)
         SelectableLabel(parent, text=self.t("db_log_label")).pack(anchor="w", padx=8)
         self.db_log = scrolledtext.ScrolledText(parent, height=15, font=get_monospace_font(), state="normal")
         if getattr(self, "db_log_history", None):
@@ -1909,7 +2147,7 @@ class BlastGUI(tk.Tk):
             self.show_info(self.t("menu_help"), self.t("msg_select_db"))
             return
         cmd = ["blastdbcmd", "-db", prefix, "-info"]
-        code, out, err = run_command(cmd)
+        code, out, err = run_command(cmd, timeout=15)
         if code == 0:
             win = tk.Toplevel(self)
             win.title(self.t("db_info_title"))
@@ -1971,14 +2209,14 @@ class BlastGUI(tk.Tk):
             project_dir = os.path.dirname(os.path.abspath(__file__))
             local_db_dir = os.path.join(project_dir, "local_blast_dbs")
             try:
-                # Try to ensure local_blast_dbs directory exists and has .gitignore containing '*'
+                # Keep generated BLAST databases out of git by default. / 默认避免把生成的 BLAST 数据库纳入 git。
                 if not os.path.exists(local_db_dir):
                     os.makedirs(local_db_dir, exist_ok=True)
                 gitignore_path = os.path.join(local_db_dir, ".gitignore")
                 if not os.path.exists(gitignore_path):
                     with open(gitignore_path, "w", encoding="utf-8") as f:
                         f.write("*\n")
-                # Try to create a unique subfolder inside local_blast_dbs
+                # Use a unique folder so rebuilding never overwrites an existing database. / 使用唯一目录，避免重建时覆盖已有数据库。
                 work_dir = tempfile.mkdtemp(prefix="blastdb_", dir=local_db_dir)
                 db_prefix = os.path.join(work_dir, db_name)
             except PermissionError as pe:
@@ -2053,17 +2291,22 @@ class BlastGUI(tk.Tk):
                         return
             self.db_history_combo.set(self.t("db_history_prompt") if display_names else self.t("db_history_none"))
 
+    def _update_active_db(self, prefix):
+        db_type = "nucl" if os.path.exists(prefix + ".nin") else "prot"
+        self._current_db_prefix, self._current_db_type = prefix, db_type
+        fmt_prefix = format_path(prefix)
+        self.run_db_label_var.set(f"{fmt_prefix} ({self.t('db_type_label')} {db_type})")
+        self.db_prefix_var.set(f"{fmt_prefix}  ({self.t('db_type_label')} {db_type})")
+        save_db_record(prefix, is_created=False)
+        self._refresh_db_history(prefix)
+
     def _on_db_history_selected(self, event):
         display_name = self.db_history_combo.get()
         if not display_name or display_name in (self.t("db_history_prompt"), self.t("db_history_none")): return
         info = getattr(self, "_db_info_map", {}).get(display_name)
         if not info: return
         prefix, is_created = info
-        db_type = "nucl" if os.path.exists(prefix + ".nin") else "prot"
-        self._current_db_prefix, self._current_db_type = prefix, db_type
-        fmt_prefix = format_path(prefix)
-        self.run_db_label_var.set(f"{fmt_prefix} ({self.t('db_type_label')} {db_type})")
-        self.db_prefix_var.set(f"{fmt_prefix}  ({self.t('db_type_label')} {db_type})")
+        self._update_active_db(prefix)
 
     def _on_delete_history_item(self):
         display_name = self.db_history_combo.get()
@@ -2114,19 +2357,17 @@ class BlastGUI(tk.Tk):
         except Exception as e:
             self.show_error(self.t("run_status_fail"), self.t("msg_purge_hist_fail", err=e))
 
-    # ---------------- Tab2: Run BLAST / 运行 BLAST ----------------
+    # ---------------- Tab 2: Run BLAST / 标签页 2：运行 BLAST ----------------
     def _build_tab_run(self, parent):
         pad = {"padx": 8, "pady": 6}
         db_frm = ttk.LabelFrame(parent, text=self.t("run_db_frm"))
         db_frm.pack(fill="x", **pad)
-        # Line 1: Database Path
         path_frm = ttk.Frame(db_frm)
         path_frm.pack(fill="x", side="top", padx=8, pady=4)
         
         self.run_db_lbl = SelectableLabel(path_frm, textvariable=self.run_db_label_var, foreground="blue")
         self.run_db_lbl.pack(side="left", fill="x", expand=True)
 
-        # Line 2: History Database Selection and Browse Button
         hist_frm = ttk.Frame(db_frm)
         hist_frm.pack(fill="x", side="top", padx=8, pady=4)
 
@@ -2149,7 +2390,7 @@ class BlastGUI(tk.Tk):
 
         self.query_text = scrolledtext.ScrolledText(q_frm, height=6, font=get_monospace_font(), undo=True)
         self.query_text.pack(fill="both", expand=True, padx=8, pady=4)
-        self.placeholder_text = ">my_query\nATCGATCGATCGATCGATCG"
+        self.placeholder_text = self.t("query_placeholder")
         self.query_text.tag_configure("placeholder", foreground="gray", font=(get_monospace_font()[0], 10, "italic"))
         self._add_placeholder()
         self.query_text.bind("<FocusIn>", self._on_query_focus_in)
@@ -2209,9 +2450,23 @@ class BlastGUI(tk.Tk):
         ttk.Button(tools_frm, text=self.t("run_clean_btn"), command=self._on_clean_sequence).pack(side="left", padx=2)
         ttk.Button(tools_frm, text=self.t("run_trans_btn"), command=self._on_translate_6frame).pack(side="left", padx=2)
         ttk.Button(tools_frm, text=self.t("run_clear_btn"), command=self._on_clear_query).pack(side="left", padx=2)
+        ttk.Button(
+            tools_frm, 
+            text=self.t("run_primer_design_btn"), 
+            command=self._on_primer_design_clicked, 
+            width=25
+        ).pack(side="left", padx=5)
 
-        self.run_btn = ttk.Button(parent, text=self.t("run_start_btn"), command=self._on_run_blast)
-        self.run_btn.pack(pady=6)
+        run_row_frm = ttk.Frame(parent)
+        run_row_frm.pack(fill="x", pady=6)
+        
+        run_row_frm.columnconfigure(0, weight=1)
+        run_row_frm.columnconfigure(1, weight=0)
+        run_row_frm.columnconfigure(2, weight=1)
+
+        self.run_btn = ttk.Button(run_row_frm, text=self.t("run_start_btn"), command=self._on_run_blast)
+        self.run_btn.grid(row=0, column=1)
+
         SelectableLabel(parent, textvariable=self.run_status_var, foreground="green").pack()
 
     def _show_param_help(self):
@@ -2352,6 +2607,7 @@ class BlastGUI(tk.Tk):
         self._update_primer_tab_visibility()
 
     def _add_placeholder(self):
+        self.placeholder_text = self.t("query_placeholder")
         self.query_text.insert("1.0", self.placeholder_text)
         self.query_text.tag_add("placeholder", "1.0", "end-1c")
 
@@ -2396,7 +2652,6 @@ class BlastGUI(tk.Tk):
         if not combined_content:
             return
         
-        # Insert into query_text
         if self.query_text.tag_ranges("placeholder"):
             self.query_text.delete("1.0", "end")
         
@@ -2416,13 +2671,7 @@ class BlastGUI(tk.Tk):
         if not path: return
         prefix, ext = os.path.splitext(path)
         prefix = format_path(prefix)
-        db_type = "nucl" if ext.lower() in (".nin", ".nsq", ".nhr") else "prot"
-        self._current_db_prefix, self._current_db_type = prefix, db_type
-        fmt_prefix = format_path(prefix)
-        self.run_db_label_var.set(f"{fmt_prefix} ({self.t('db_type_label')} {db_type})")
-        self.db_prefix_var.set(f"{fmt_prefix}  ({self.t('db_type_label')} {db_type})")
-        save_db_record(prefix, is_created=False)
-        self._refresh_db_history(prefix)
+        self._update_active_db(prefix)
 
     def _clear_alignment_ui(self):
         self.current_selected_alignment = ""
@@ -2441,6 +2690,8 @@ class BlastGUI(tk.Tk):
     def _on_run_blast(self):
         if getattr(self, "_alignment_in_progress", False):
             return
+        self.is_primer_design_project = False
+        self.primer_design_results = None
         self._alignment_in_progress = True
         started = False
         try:
@@ -2471,6 +2722,19 @@ class BlastGUI(tk.Tk):
             if not content:
                 self.show_error(self.t("run_status_fail"), self.t("msg_enter_query"))
                 return
+
+            # Name-only query expansion is local-only because remote BLAST cannot fetch private DB entries. / 仅本地支持名称型 query 展开，因为远程 BLAST 无法读取私有数据库条目。
+            try:
+                resolved_db_prefix, resolved_gene_name, resolved_content = resolve_name_only_query(content, db_prefix)
+                if resolved_gene_name is not None:
+                    if remote:
+                        self.show_error(self.t("run_status_fail"), "Name-only lookup requires a selected local database.")
+                        return
+                    content = resolved_content
+            except DatabaseResolutionError as e:
+                self.show_error(self.t("run_status_fail"), self.t(e.key, **e.kwargs))
+                return
+
             if not content.startswith(">"): content = ">query\n" + content
             if not self._validate_fasta_content(content):
                 self.show_error(self.t("msg_invalid_seq"), self.t("msg_invalid_seq"))
@@ -2480,7 +2744,7 @@ class BlastGUI(tk.Tk):
             tmp_query_file.close()
             query_path = tmp_query_file.name
 
-            # Store the current queries for primer analysis
+            # Primer analysis reuses the original query sequences after BLAST completes. / BLAST 完成后，引物分析会复用原始 query 序列。
             try:
                 parsed_queries = parse_fasta(content, is_file=False)
                 self.current_query_seqs = {rec[0]: rec[2] for rec in parsed_queries}
@@ -2593,7 +2857,7 @@ class BlastGUI(tk.Tk):
         else:
             self.right_notebook.select(self.summary_tab)
 
-    # ---------------- Tab3: View Results / 查看结果 ----------------
+    # ---------------- Tab 3: Result Viewer / 标签页 3：结果查看 ----------------
     def _build_tab_result(self, parent):
         paned = ttk.PanedWindow(parent, orient="horizontal")
         paned.pack(fill="both", expand=True, padx=8, pady=8)
@@ -2602,7 +2866,6 @@ class BlastGUI(tk.Tk):
         paned.add(left_frm, weight=2)
         SelectableLabel(left_frm, text=self.t("res_hit_list")).pack(anchor="w")
 
-        # Container frame for treeview and scrollbars
         tree_frm = ttk.Frame(left_frm)
         tree_frm.pack(fill="both", expand=True)
 
@@ -2644,19 +2907,19 @@ class BlastGUI(tk.Tk):
         self.right_notebook = right_nb
 
         self.summary_tab = ttk.Frame(right_nb)
-        align_tab = ttk.Frame(right_nb)
+        self.align_tab = ttk.Frame(right_nb)
         raw_tab = ttk.Frame(right_nb)
         self.primer_tab = ttk.Frame(right_nb)
         right_nb.add(self.summary_tab, text=self.t("res_tab_graph"))
-        right_nb.add(align_tab, text=self.t("res_tab_align"))
+        right_nb.add(self.align_tab, text=self.t("res_tab_align"))
         right_nb.add(raw_tab, text=self.t("res_tab_raw"))
         right_nb.add(self.primer_tab, text=self.t("res_tab_primer"))
         right_nb.bind("<<NotebookTabChanged>>", self._on_right_tab_changed)
 
         self.canvas_frm = ttk.Frame(self.summary_tab)
         self.canvas_frm.pack(fill="both", expand=True)
-        self.canvas_frm.rowconfigure(0, weight=0) # static header
-        self.canvas_frm.rowconfigure(1, weight=1) # scrollable content
+        self.canvas_frm.rowconfigure(0, weight=0)
+        self.canvas_frm.rowconfigure(1, weight=1)
         self.canvas_frm.columnconfigure(0, weight=1)
 
         self.header_canvas = tk.Canvas(self.canvas_frm, bg="white", height=55, highlightthickness=0)
@@ -2692,7 +2955,7 @@ class BlastGUI(tk.Tk):
         self.canvas_rect_map = {}
         self.canvas_tooltip = None
 
-        hl_bar = ttk.Frame(align_tab)
+        hl_bar = ttk.Frame(self.align_tab)
         hl_bar.pack(fill="x", side="top", padx=4, pady=2)
         SelectableLabel(hl_bar, text=self.t("res_hl_label")).pack(side="left")
         ttk.Radiobutton(hl_bar, text=self.t("res_hl_mismatch"), variable=self.highlight_mode_var, value="mismatch", command=self._refresh_alignment_display).pack(side="left", padx=5)
@@ -2700,7 +2963,7 @@ class BlastGUI(tk.Tk):
         self.copy_top_btn = ttk.Button(hl_bar, text=self.t("res_copy_sbjct"), command=self._copy_sbjct_sequence)
         self.copy_top_btn.pack(side="right", padx=4)
 
-        self.align_text = scrolledtext.ScrolledText(align_tab, font=get_monospace_font(), wrap="none")
+        self.align_text = scrolledtext.ScrolledText(self.align_tab, font=get_monospace_font(), wrap="none")
         self.align_text.pack(fill="both", expand=True, padx=4, pady=4)
         self.align_text.tag_config("black_hl", background="black", foreground="white")
         self.align_text.insert("1.0", f"({self.t('msg_no_hit_selected')})")
@@ -2724,13 +2987,40 @@ class BlastGUI(tk.Tk):
 
         btn_frm = ttk.Frame(parent)
         btn_frm.pack(fill="x", padx=8, pady=(0, 8))
-        ttk.Button(btn_frm, text=self.t("res_export_raw"), command=self._export_raw).pack(side="left", padx=4)
-        ttk.Button(btn_frm, text=self.t("res_export_align"), command=self._export_alignment).pack(side="left", padx=4)
-        ttk.Button(btn_frm, text=self.t("res_export_csv"), command=self._export_csv).pack(side="left", padx=4)
-        ttk.Button(btn_frm, text=self.t("res_export_fasta"), command=self._export_all_subjects).pack(side="left", padx=4)
+        self.btn_export_raw = ttk.Button(btn_frm, text=self.t("res_export_raw"), command=self._export_raw)
+        self.btn_export_raw.pack(side="left", padx=4)
+        self.btn_export_align = ttk.Button(btn_frm, text=self.t("res_export_align"), command=self._export_alignment)
+        self.btn_export_align.pack(side="left", padx=4)
+        self.btn_export_csv = ttk.Button(btn_frm, text=self.t("res_export_csv"), command=self._export_csv)
+        self.btn_export_csv.pack(side="left", padx=4)
+        self.btn_export_fasta = ttk.Button(btn_frm, text=self.t("res_export_fasta"), command=self._export_all_subjects)
+        self.btn_export_fasta.pack(side="left", padx=4)
         SelectableLabel(btn_frm, textvariable=self.action_tips_var, foreground="#228B22").pack(side="right", padx=10)
 
     def _export_all_subjects(self):
+        if getattr(self, "is_primer_design_project", False) and getattr(self, "primer_design_results", None):
+            path = filedialog.asksaveasfilename(
+                title=self.t("primer_export_fasta_btn"),
+                defaultextension=".fasta",
+                initialfile=f"designed_primers_{datetime.now().strftime('%Y%m%d_%H%M%S')}.fasta",
+                filetypes=[("FASTA", "*.fasta"), (self.t("res_col_query"), "*.*")]
+            )
+            if not path: return
+            self._set_working(True, self.t("status_working"))
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    for q in self.primer_design_results:
+                        q_id = q["query_id"]
+                        for p_idx, pair in enumerate(q.get("pairs", [])):
+                            f.write(f">Q_{q_id}_Pair_{p_idx+1}_F len={pair['F_len']} tm={pair['F_tm']:.1f} gc={pair['F_gc']:.1f}%\n{pair['F_seq']}\n")
+                            f.write(f">Q_{q_id}_Pair_{p_idx+1}_R len={pair['R_len']} tm={pair['R_tm']:.1f} gc={pair['R_gc']:.1f}%\n{pair['R_seq']}\n")
+                self.show_info(self.t("run_status_done"), f"{self.t('msg_export_success')}\n{path}")
+            except Exception as e:
+                self.show_error(self.t("run_status_fail"), self.t("msg_export_csv_fail", err=e))
+            finally:
+                self._set_working(False)
+            return
+
         if not self.last_parsed:
             self.show_info(self.t("menu_help"), self.t("msg_export_no_res"))
             return
@@ -2755,18 +3045,28 @@ class BlastGUI(tk.Tk):
         finally: self._set_working(False)
 
     def _sort_column(self, col, reverse):
-        cols_map = {
-            "#0": self.t("res_col_query"),
-            "identity": self.t("res_col_identity"),
-            "evalue": self.t("res_col_evalue"),
-            "score": self.t("res_col_score"),
-            "length": self.t("res_col_length")
-        }
+        if getattr(self, "is_primer_design_project", False):
+            cols_map = {
+                "#0": self.t("primer_col_tree_query"),
+                "identity": self.t("primer_col_tree_tm"),
+                "evalue": self.t("primer_col_tree_gc"),
+                "score": self.t("primer_col_tree_dimer_off"),
+                "length": self.t("primer_col_tree_product")
+            }
+        else:
+            cols_map = {
+                "#0": self.t("res_col_query"),
+                "identity": self.t("res_col_identity"),
+                "evalue": self.t("res_col_evalue"),
+                "score": self.t("res_col_score"),
+                "length": self.t("res_col_length")
+            }
+            
         for c, text in cols_map.items():
             if c != col:
                 self.result_tree.heading(c, text=text, command=lambda col_name=c: self._sort_column(col_name, False))
         
-        # reverse = True (descending -> down arrow ▼), reverse = False (ascending -> up arrow ▲)
+        # Show the next sort direction in the active column header. / 在当前列标题中显示下一次排序方向。
         arrow = " ▲" if not reverse else " ▼"
         active_text = cols_map.get(col, "") + arrow
         self.result_tree.heading(col, text=active_text, command=lambda: self._sort_column(col, not reverse))
@@ -2774,6 +3074,15 @@ class BlastGUI(tk.Tk):
         top_items = self.result_tree.get_children("")
         def natural_sort_key(s):
             return [int(text) if text.isdigit() else text.lower() for text in re.split(r'(\d+)', s)]
+
+        def parse_numeric(val):
+            try:
+                m = re.findall(r"[-+]?\d*\.\d+|\d+", val)
+                if m:
+                    return float(m[0])
+            except Exception:
+                pass
+            return val.lower()
 
         def get_top_val(k):
             return natural_sort_key(self.result_tree.item(k, "text")) if col == "#0" else []
@@ -2786,6 +3095,8 @@ class BlastGUI(tk.Tk):
             def get_gene_val(gk):
                 if col == "#0": return natural_sort_key(self.result_tree.item(gk, "text"))
                 val = self.result_tree.set(gk, col)
+                if getattr(self, "is_primer_design_project", False):
+                    return parse_numeric(val)
                 try:
                     if "/" in val:
                         parts = val.split("(")
@@ -2803,6 +3114,8 @@ class BlastGUI(tk.Tk):
                 def get_hsp_val(hk):
                     if col == "#0": return natural_sort_key(self.result_tree.item(hk, "text"))
                     val = self.result_tree.set(hk, col)
+                    if getattr(self, "is_primer_design_project", False):
+                        return parse_numeric(val)
                     try:
                         if "/" in val:
                             parts = val.split("(")
@@ -2816,6 +3129,38 @@ class BlastGUI(tk.Tk):
                     self.result_tree.move(hk, gk, h_index)
 
     def _export_csv(self):
+        if getattr(self, "is_primer_design_project", False) and getattr(self, "primer_design_results", None):
+            path = filedialog.asksaveasfilename(
+                title=self.t("primer_export_csv_btn"),
+                defaultextension=".csv",
+                initialfile=f"primers_summary_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+                filetypes=[("CSV", "*.csv"), (self.t("res_col_query"), "*.*")]
+            )
+            if not path: return
+            import csv
+            try:
+                with open(path, "w", encoding="utf-8-sig", newline="") as f:
+                    writer = csv.writer(f)
+                    writer.writerow([
+                        "Query_ID", "Pair_Index", 
+                        "Forward_Seq", "Forward_Len", "Forward_Tm", "Forward_GC", "Forward_Start", "Forward_End",
+                        "Reverse_Seq", "Reverse_Len", "Reverse_Tm", "Reverse_GC", "Reverse_Start", "Reverse_End",
+                        "Product_Len", "Max_Dimer_Consec", "Max_Dimer_Total", "Off_Target_Sites"
+                    ])
+                    for q in self.primer_design_results:
+                        q_id = q["query_id"]
+                        for p_idx, pair in enumerate(q.get("pairs", [])):
+                            writer.writerow([
+                                q_id, p_idx + 1,
+                                pair["F_seq"], pair["F_len"], pair["F_tm"], pair["F_gc"], pair["F_start_abs"], pair["F_end_abs"],
+                                pair["R_seq"], pair["R_len"], pair["R_tm"], pair["R_gc"], pair["R_start_abs"], pair["R_end_abs"],
+                                pair["product_len"], pair["dimer_consec"], pair["dimer_total"], pair["off_target_sites"]
+                            ])
+                self.show_info(self.t("run_status_done"), f"{self.t('msg_export_success')}\n{path}")
+            except Exception as e:
+                self.show_error(self.t("run_status_fail"), self.t("msg_export_csv_fail", err=e))
+            return
+
         if not self.last_parsed:
             self.show_info(self.t("menu_help"), self.t("msg_export_no_res"))
             return
@@ -2847,6 +3192,27 @@ class BlastGUI(tk.Tk):
         self._clear_alignment_ui()
         self.canvas.delete("all")
         self.canvas_rect_map = {}
+        
+        if getattr(self, "is_primer_design_project", False) and getattr(self, "primer_design_results", None):
+            self._populate_primer_design_results()
+            return
+
+        # Reset result controls after leaving primer-design result mode. / 离开引物设计结果模式后恢复标准结果控件。
+        self.result_tree.heading("#0", text=self.t("res_col_query"))
+        self.result_tree.heading("identity", text=self.t("res_col_identity"))
+        self.result_tree.heading("evalue", text=self.t("res_col_evalue"))
+        self.result_tree.heading("score", text=self.t("res_col_score"))
+        self.result_tree.heading("length", text=self.t("res_col_length"))
+        
+        if hasattr(self, "right_notebook") and hasattr(self, "align_tab"):
+            self.right_notebook.tab(self.align_tab, text=self.t("res_tab_align"))
+        if hasattr(self, "btn_export_align"):
+            self.btn_export_align.config(text=self.t("res_export_align"))
+        if hasattr(self, "btn_export_fasta"):
+            self.btn_export_fasta.config(text=self.t("res_export_fasta"))
+        if hasattr(self, "btn_export_csv"):
+            self.btn_export_csv.config(text=self.t("res_export_csv"))
+            
         filter_text = self.filter_var.get().lower()
 
         if not self.last_parsed: return
@@ -2864,7 +3230,7 @@ class BlastGUI(tk.Tk):
                 self.result_tree.insert(q_iid, "end", text=f"({self.t('msg_not_found')})")
                 continue
             
-            # Group valid_hits by subject_id (gene name)
+            # Group HSPs under each subject so the tree mirrors BLAST hierarchy. / 按 subject 汇总 HSP，使结果树结构贴近 BLAST 层级。
             grouped = defaultdict(list)
             for hit in valid_hits:
                 grouped[hit["subject_id"]].append(hit)
@@ -2891,9 +3257,11 @@ class BlastGUI(tk.Tk):
                     hit["_tree_iid"] = hit_iid
                     hit["_gene_iid"] = gene_iid
 
-        # Select first query node automatically if any exists to populate displays
+        # Select the first query so the right-side panels are never blank after loading. / 自动选择第一个 query，避免载入后右侧面板为空。
         children = self.result_tree.get_children()
         if children:
+            for root_iid in children:
+                self.result_tree.item(root_iid, open=True)
             self.result_tree.selection_set(children[0])
             self._on_select_hit(None)
 
@@ -2902,7 +3270,7 @@ class BlastGUI(tk.Tk):
         if not sel: return
         iid = sel[0]
         
-        # Check if the user is currently on the primer analysis tab
+        # Preserve the active primer-analysis tab while updating shared result panels. / 更新共享结果面板时保留当前引物分析标签页。
         is_primer_active = False
         if hasattr(self, "right_notebook") and hasattr(self, "primer_tab"):
             try:
@@ -2910,7 +3278,7 @@ class BlastGUI(tk.Tk):
             except Exception:
                 pass
                 
-        # Resolve query info and update primer tab
+        # Resolve the selected tree node back to its query for primer metric refresh. / 将选中的树节点解析回 query，用于刷新引物指标。
         query_id = None
         hits = []
         if iid in self.query_info_map:
@@ -2935,6 +3303,83 @@ class BlastGUI(tk.Tk):
         if hasattr(self, "primer_text"):
             self._update_primer_tab(query_id, hits)
         
+        if getattr(self, "is_primer_design_project", False):
+            if iid in self.query_info_map and "pairs" in self.query_info_map[iid]:
+                if hasattr(self, "right_notebook") and hasattr(self, "align_tab"):
+                    self.right_notebook.tab(self.align_tab, text=self.t("primer_tab_details"))
+                if hasattr(self, "btn_export_align"):
+                    self.btn_export_align.config(text=self.t("primer_export_align_btn"))
+                q = self.query_info_map[iid]
+                q_id = q["query_id"]
+                # Query node: show all designed pairs and redraw the overview. / Query 节点：显示全部引物对并重绘总览。
+                self.align_text.config(state="normal")
+                self.align_text.delete("1.0", "end")
+                self.align_text.insert("end", self.t("primer_designed_pairs_title", q_id=q_id))
+                for p_idx, pair in enumerate(q["pairs"]):
+                    self.align_text.insert("end", self.t("primer_detail_pair_num", idx=p_idx+1))
+                    self.align_text.insert("end", self.t("primer_detail_forward", seq=pair['F_seq'], len=pair['F_len'], tm=pair['F_tm'], gc=pair['F_gc'], start=pair['F_start_abs'], end=pair['F_end_abs']))
+                    self.align_text.insert("end", self.t("primer_detail_reverse", seq=pair['R_seq'], len=pair['R_len'], tm=pair['R_tm'], gc=pair['R_gc'], start=pair['R_start_abs'], end=pair['R_end_abs']))
+                    self.align_text.insert("end", self.t("primer_detail_product", len=pair['product_len']))
+                    self.align_text.insert("end", self.t("primer_detail_dimer_info", consec=pair['dimer_consec'], f_dimer=pair['F_dimer'], r_dimer=pair['R_dimer']))
+                    self.align_text.insert("end", self.t("primer_detail_offtarget", count=pair['off_target_sites']))
+                self.align_text.config(state="disabled")
+                self.current_selected_alignment = self.align_text.get("1.0", "end-1c")
+                
+                self._draw_primer_pairs_summary(q_id)
+                if hasattr(self, "summary_tab") and not is_primer_active:
+                    self.summary_tab.master.select(self.summary_tab)
+                return
+                
+            elif iid in self.primer_pair_map:
+                if hasattr(self, "right_notebook") and hasattr(self, "align_tab"):
+                    self.right_notebook.tab(self.align_tab, text=self.t("primer_tab_details"))
+                if hasattr(self, "btn_export_align"):
+                    self.btn_export_align.config(text=self.t("primer_export_align_btn"))
+                q_id, idx, pair = self.primer_pair_map[iid][0], self.primer_pair_map[iid][1], self.primer_pair_map[iid][2]
+                # Pair node: show one pair and highlight it in the overview. / 引物对节点：显示单对详情并在总览中高亮。
+                self.align_text.config(state="normal")
+                self.align_text.delete("1.0", "end")
+                self.align_text.insert("end", self.t("primer_pair_detail_title", idx=idx+1))
+                self.align_text.insert("end", self.t("primer_detail_f_label", seq=pair['F_seq']))
+                self.align_text.insert("end", self.t("primer_detail_f_len", len=pair['F_len']))
+                self.align_text.insert("end", self.t("primer_detail_f_tm", tm=pair['F_tm']))
+                self.align_text.insert("end", self.t("primer_detail_f_gc", gc=pair['F_gc']))
+                self.align_text.insert("end", self.t("primer_detail_f_loc", start=pair['F_start_abs'], end=pair['F_end_abs']))
+                self.align_text.insert("end", self.t("primer_detail_r_label", seq=pair['R_seq']))
+                self.align_text.insert("end", self.t("primer_detail_r_len", len=pair['R_len']))
+                self.align_text.insert("end", self.t("primer_detail_r_tm", tm=pair['R_tm']))
+                self.align_text.insert("end", self.t("primer_detail_r_gc", gc=pair['R_gc']))
+                self.align_text.insert("end", self.t("primer_detail_r_loc", start=pair['R_start_abs'], end=pair['R_end_abs']))
+                self.align_text.insert("end", self.t("primer_detail_product", len=pair['product_len']))
+                self.align_text.insert("end", self.t("primer_detail_dimer_info", consec=pair['dimer_consec'], f_dimer=pair['F_dimer'], r_dimer=pair['R_dimer']))
+                self.align_text.insert("end", self.t("primer_detail_offtarget", count=pair['off_target_sites']))
+                self.align_text.config(state="disabled")
+                self.current_selected_alignment = self.align_text.get("1.0", "end-1c")
+                
+                self._draw_primer_pairs_summary(q_id, highlight_pair_idx=idx)
+                if hasattr(self, "summary_tab") and not is_primer_active:
+                    self.summary_tab.master.select(self.summary_tab)
+                return
+                
+            elif iid in self.query_info_map and "hits" in self.query_info_map[iid]:
+                if hasattr(self, "right_notebook") and hasattr(self, "align_tab"):
+                    self.right_notebook.tab(self.align_tab, text=self.t("res_tab_align"))
+                if hasattr(self, "btn_export_align"):
+                    self.btn_export_align.config(text=self.t("res_export_align"))
+                q = self.query_info_map[iid]
+                q_hits = q.get("hits", [])
+                align_texts = [h["alignment_text"] for h in q_hits if h.get("alignment_text")]
+                if align_texts:
+                    self.current_selected_alignment = "\n\n============================================================\n\n".join(align_texts)
+                    self._refresh_alignment_display()
+                else:
+                    self._clear_alignment_ui()
+                # Primer node: draw its specificity hits without forcing a target highlight. / 单条引物节点：绘制特异性命中但不强制高亮靶区。
+                self._draw_graphical_summary(iid, highlight_hit_iid="__none__")
+                if hasattr(self, "summary_tab") and not is_primer_active:
+                    self.summary_tab.master.select(self.summary_tab)
+                return
+
         if iid in self.query_info_map:
             q = self.query_info_map[iid]
             q_hits = q.get("hits", [])
@@ -2972,7 +3417,10 @@ class BlastGUI(tk.Tk):
         gene_iid = self.hit_to_gene_map.get(iid)
         if gene_iid:
             q_iid = self.gene_info_map[gene_iid][0]
-            self._draw_graphical_summary(q_iid, highlight_hit_iid=iid)
+            if self.result_tree.exists(gene_iid):
+                self._draw_graphical_summary(q_iid, highlight_hit_iid=iid)
+            else:
+                self._draw_graphical_summary(gene_iid, highlight_hit_iid=iid)
             
         if hasattr(self, "summary_tab") and not is_primer_active:
             self.summary_tab.master.select(1)
@@ -2992,24 +3440,34 @@ class BlastGUI(tk.Tk):
             sel = self.result_tree.selection()
             if sel:
                 iid = sel[0]
-                curr = iid
-                while True:
-                    p = self.result_tree.parent(curr)
-                    if not p:
-                        break
-                    curr = p
-                query_iid = curr
-                
-                if iid in self.gene_info_map:
-                    self._draw_graphical_summary(query_iid, highlight_gene_iid=iid)
-                elif iid in self.hit_map:
-                    self._draw_graphical_summary(query_iid, highlight_hit_iid=iid)
+                if getattr(self, "is_primer_design_project", False):
+                    if iid in self.query_info_map and "pairs" in self.query_info_map[iid]:
+                        q = self.query_info_map[iid]
+                        self._draw_primer_pairs_summary(q["query_id"])
+                    elif iid in self.primer_pair_map:
+                        q_id, idx, pair = self.primer_pair_map[iid]
+                        self._draw_primer_pairs_summary(q_id, highlight_pair_idx=idx)
+                    elif iid in self.query_info_map and "hits" in self.query_info_map[iid]:
+                        self._draw_graphical_summary(iid, highlight_hit_iid="__none__")
                 else:
-                    self._draw_graphical_summary(query_iid)
+                    curr = iid
+                    while True:
+                        p = self.result_tree.parent(curr)
+                        if not p:
+                            break
+                        curr = p
+                    query_iid = curr
+                    
+                    if iid in self.gene_info_map:
+                        self._draw_graphical_summary(query_iid, highlight_gene_iid=iid)
+                    elif iid in self.hit_map:
+                        self._draw_graphical_summary(query_iid, highlight_hit_iid=iid)
+                    else:
+                        self._draw_graphical_summary(query_iid)
 
     def _draw_graphical_summary(self, query_iid, highlight_gene_iid=None, highlight_hit_iid=None):
         q_data = self.query_info_map.get(query_iid)
-        if not q_data or q_data["no_hits"]:
+        if not q_data or q_data.get("no_hits"):
             self.canvas.delete("all")
             self.header_canvas.delete("all")
             return
@@ -3018,7 +3476,7 @@ class BlastGUI(tk.Tk):
         self.canvas_rect_map = {}
         selected_iid = self.result_tree.selection()[0] if self.result_tree.selection() else None
 
-        # Reset zoom factor if drawing a different query
+        # Reset zoom when switching queries so each query starts from a readable scale. / 切换 query 时重置缩放，保证新 query 以可读比例显示。
         if not hasattr(self, "current_drawn_query_iid") or self.current_drawn_query_iid != query_iid:
             self.canvas_zoom_factor = 1.0
         self.current_drawn_query_iid = query_iid
@@ -3035,7 +3493,7 @@ class BlastGUI(tk.Tk):
         width = base_width * zoom_factor
         margin_x, margin_y = 20, 30
         
-        # Draw on static header canvas
+        # The header canvas stays fixed while the HSP canvas scrolls. / 标题画布固定，HSP 主画布可滚动。
         self.header_canvas.create_text(margin_x, 10, text=f"{self.t('res_col_query').split(' / ')[0]}: {q_data['query_id']} ({self.t('res_col_length')}: {q_len}) (Zoom: {int(zoom_factor*100)}%)", anchor="w", font=("Arial", 9, "bold"))
         self.header_canvas.create_rectangle(margin_x, margin_y, margin_x + width, margin_y + 8, fill="lightgray", outline="gray")
         
@@ -3045,7 +3503,6 @@ class BlastGUI(tk.Tk):
             self.header_canvas.create_line(x, margin_y + 8, x, margin_y + 13)
             self.header_canvas.create_text(x, margin_y + 18, text=str(int(i * q_len / steps)), font=("Arial", 8))
 
-        # Draw HSP lines on scrollable main canvas
         y_offset, bar_height, spacing = 10, 8, 4
         for hit in hits:
             hit_iid = hit.get("_tree_iid")
@@ -3242,25 +3699,20 @@ class BlastGUI(tk.Tk):
         if not hasattr(self, "right_notebook") or not hasattr(self, "primer_tab"):
             return
         
-        # Decide if primer tab should be shown
         show_primer = True
         
-        # 1. If "短序列/引物模式" is not checked, do not show
         if not self.short_seq_mode_var.get():
             show_primer = False
             
-        # 2. If results are loaded and any query length > 100, do not show
         if show_primer and self.last_parsed:
             for q in self.last_parsed:
                 if q.get("query_length", 0) > 100:
                     show_primer = False
                     break
                     
-        # Apply visibility
         is_visible = str(self.primer_tab) in self.right_notebook.tabs()
         if show_primer:
             if not is_visible:
-                # Add it back.
                 self.right_notebook.add(self.primer_tab, text=self.t("res_tab_primer"))
         else:
             if is_visible:
@@ -3273,7 +3725,6 @@ class BlastGUI(tk.Tk):
                 self.right_notebook.forget(self.primer_tab)
 
     def _import_raw(self):
-        # Open file dialog to load raw BLAST output file / 打开文件对话框以载入原始 BLAST 输出文件
         path = filedialog.askopenfilename(
             title=self.t("res_import_raw"),
             filetypes=[("Text", "*.txt;*.out;*.blast"), (self.t("res_col_query"), "*.*")]
@@ -3287,6 +3738,8 @@ class BlastGUI(tk.Tk):
                 self.show_error(self.t("run_status_fail"), self.t("msg_invalid_blast_fmt"))
                 return
             
+            self.is_primer_design_project = False
+            self.primer_design_results = None
             self.last_raw_output = output
             self.last_parsed = parse_blast_text(output)
             self._populate_results()
@@ -3294,7 +3747,7 @@ class BlastGUI(tk.Tk):
             self._set_raw_text_content(output)
             self.notebook.select(self.tab_result)
             
-            # Select the correct tab based on primer visibility
+            # Keep the visible tab consistent with primer-mode availability. / 根据引物模式可见性保持当前标签页一致。
             has_primer = hasattr(self, "primer_tab") and str(self.primer_tab) in self.right_notebook.tabs()
             if self.short_seq_mode_var.get() and has_primer:
                 self.right_notebook.select(self.primer_tab)
@@ -3309,9 +3762,17 @@ class BlastGUI(tk.Tk):
         if not self.current_selected_alignment:
             self.show_info(self.t("menu_help"), self.t("msg_no_hit_selected"))
             return
+        
+        is_primer_detail = False
+        if hasattr(self, "btn_export_align"):
+            is_primer_detail = (self.btn_export_align["text"] == self.t("primer_export_align_btn"))
+            
+        initial_file = "primer_detail.txt" if is_primer_detail else "alignment_detail.txt"
+        title_text = self.t("primer_export_align_btn") if is_primer_detail else self.t("msg_export_align_title")
+        
         path = filedialog.asksaveasfilename(
-            title=self.t("msg_export_align_title"), defaultextension=".txt",
-            initialfile="alignment_detail.txt",
+            title=title_text, defaultextension=".txt",
+            initialfile=initial_file,
             filetypes=[("Text", "*.txt"), (self.t("res_col_query"), "*.*")]
         )
         if path:
@@ -3328,7 +3789,11 @@ class BlastGUI(tk.Tk):
             try:
                 parsed = parse_fasta(content, is_file=False)
                 for rec in parsed:
-                    self.current_query_seqs[rec[0]] = rec[2]
+                    seq_id = rec[0]
+                    seq_val = rec[2]
+                    existing_val = self.current_query_seqs.get(seq_id, "")
+                    if seq_val and (not existing_val):
+                        self.current_query_seqs[seq_id] = seq_val
             except Exception:
                 pass
 
@@ -3445,13 +3910,13 @@ class BlastGUI(tk.Tk):
             three_end_aligned = (q_end >= query_length - 2)
             
             if idx > 0:
-                # Off-target hit (HSP level): significant risk if matching length >= 12bp, identity >= 75%, and 3' end hybridizes
+                # High-risk off-target: long enough, high identity, and 3' end can hybridize. / 高风险脱靶：长度足够、一致性高且 3' 端可结合。
                 if align_len >= 12 and ident_pct >= 75.0 and e_val <= 10.0 and three_end_aligned:
                     detail = self.t("primer_spec_high_detail", subject_id=location_str, align_len=align_len, ident_pct=ident_pct)
                     high_risk_details.append(detail)
                     sig_subjects.add(location_str)
                     sig_hsps_count += 1
-                # Moderate risk if matching length >= 12bp, identity >= 70%, but 3' end does not hybridize well
+                # Moderate-risk off-target: weaker match or no 3' anchoring. / 中等风险脱靶：匹配较弱或缺少 3' 端锚定。
                 elif align_len >= 12 and ident_pct >= 70.0 and e_val <= 10.0:
                     detail = self.t("primer_spec_mod_detail", subject_id=location_str, align_len=align_len, ident_pct=ident_pct)
                     mod_risk_details.append(detail)
@@ -3556,6 +4021,2562 @@ class BlastGUI(tk.Tk):
         self.primer_text.insert("end", "\n".join(reasons) + "\n", "normal")
         self.primer_text.config(state="disabled")
 
+    def _on_primer_design_clicked(self):
+        # Primer design needs a nucleotide database only when locus mapping is requested. / 只有需要定位时，引物设计才依赖核酸数据库。
+        db_prefix = getattr(self, "_current_db_prefix", None)
+        if not db_prefix:
+            self.show_error(self.t("run_status_fail"), self.t("msg_select_db"))
+            return
+            
+        issues = []
+        if getattr(self, "_current_db_type", None) == "prot":
+            issues.append(self.t("msg_warn_db_prot"))
+        if self.program_var.get() not in ["blastn", "auto"]:
+            issues.append(self.t("msg_warn_prog_not_blastn", prog=self.program_var.get()))
+            
+        if issues:
+            def apply_rec():
+                self.program_var.set("blastn")
+                if getattr(self, "_current_db_type", None) == "prot":
+                    self.show_error(self.t("run_status_fail"), self.t("msg_select_nucl_db"))
+                    return
+                self._start_primer_design_flow()
+                
+            def continue_current():
+                if getattr(self, "_current_db_type", None) == "prot":
+                    self.show_error(self.t("run_status_fail"), self.t("msg_select_nucl_db"))
+                    return
+                self._start_primer_design_flow()
+                
+            PrimerParamWarningDialog(self, issues, apply_rec, continue_current)
+        else:
+            self._start_primer_design_flow()
+
+    def _start_primer_design_flow(self):
+        db_prefix = getattr(self, "_current_db_prefix", None)
+        
+        content = self._get_query_content()
+        if not content:
+            self.show_error(self.t("run_status_fail"), self.t("msg_enter_query"))
+            return
+
+        # Name-only queries are resolved before primer-design mapping starts. / 进入引物定位前先解析仅含名称的 query。
+        try:
+            resolved_db_prefix, resolved_gene_name, resolved_content = resolve_name_only_query(content, db_prefix)
+            if resolved_gene_name is not None:
+                content = resolved_content
+            else:
+                if not db_prefix:
+                    self.show_error(self.t("run_status_fail"), self.t("msg_select_db"))
+                    return
+                if not content.startswith(">"):
+                    content = ">query\n" + content
+        except DatabaseResolutionError as e:
+            self.show_error(self.t("run_status_fail"), self.t(e.key, **e.kwargs))
+            return
+
+        if not self._validate_fasta_content(content):
+            self.show_error(self.t("msg_invalid_seq"), self.t("msg_invalid_seq"))
+            return
+            
+        try:
+            parsed_queries = parse_fasta(content, is_file=False)
+            self.current_query_seqs = {rec[0]: rec[2] for rec in parsed_queries}
+        except Exception as e:
+            self.show_error(self.t("run_status_fail"), f"Failed to parse FASTA: {e}")
+            return
+            
+        parsed = []
+        for q_id, seq in self.current_query_seqs.items():
+            parsed.append({
+                "query_id": q_id,
+                "query_length": len(seq),
+                "no_hits": True,
+                "hits": []
+            })
+            
+        PrimerDesignDialog(self, parsed)
+
+    def _populate_primer_design_results(self):
+        self.result_tree.delete(*self.result_tree.get_children())
+        self.query_info_map = {}
+        self.gene_info_map = {}
+        self.hit_map = {}
+        self.hit_to_gene_map = {}
+        self.primer_pair_map = {}
+        
+        # Switch the shared result tree into primer-design mode. / 将共享结果树切换到引物设计结果模式。
+        self.result_tree.heading("#0", text=self.t("primer_col_tree_query"))
+        self.result_tree.heading("identity", text=self.t("primer_col_tree_tm"))
+        self.result_tree.heading("evalue", text=self.t("primer_col_tree_gc"))
+        self.result_tree.heading("score", text=self.t("primer_col_tree_dimer_off"))
+        self.result_tree.heading("length", text=self.t("primer_col_tree_product"))
+        
+        if hasattr(self, "right_notebook") and hasattr(self, "align_tab"):
+            self.right_notebook.tab(self.align_tab, text=self.t("primer_tab_details"))
+        if hasattr(self, "btn_export_align"):
+            self.btn_export_align.config(text=self.t("primer_export_align_btn"))
+        if hasattr(self, "btn_export_fasta"):
+            self.btn_export_fasta.config(text=self.t("primer_export_fasta_btn"))
+        if hasattr(self, "btn_export_csv"):
+            self.btn_export_csv.config(text=self.t("primer_export_csv_btn"))
+        
+        for q in self.primer_design_results:
+            q_id = q["query_id"]
+            q_iid = self.result_tree.insert("", "end", text=f"Query: {q_id}", open=False)
+            self.query_info_map[q_iid] = q
+            
+            pairs = q.get("pairs", [])
+            for p_idx, pair in enumerate(pairs):
+                val_tm = f"{pair['F_tm']:.1f} / {pair['R_tm']:.1f}°C"
+                val_gc = f"{pair['F_gc']:.1f} / {pair['R_gc']:.1f}%"
+                val_off = self.t("primer_tree_val_off", consec=pair['dimer_consec'], off=pair['off_target_sites'])
+                val_len = f"{pair['product_len']} bp"
+                
+                pair_text = self.t("primer_tree_pair_text", idx=p_idx+1, consec=pair['dimer_consec'])
+                
+                pair_iid = self.result_tree.insert(
+                    q_iid, "end",
+                    text=pair_text,
+                    values=(val_tm, val_gc, val_off, val_len),
+                    open=False
+                )
+                self.primer_pair_map[pair_iid] = (q_id, p_idx, pair)
+                
+                f_text = self.t("primer_tree_f_text")
+                r_text = self.t("primer_tree_r_text")
+                
+                f_iid = self.result_tree.insert(
+                    pair_iid, "end",
+                    text=f_text,
+                    values=(
+                        f"Tm: {pair['F_tm']:.1f}°C",
+                        f"GC: {pair['F_gc']:.1f}%",
+                        self.t("primer_tree_dimer_loc", dimer=pair['F_dimer'], start=pair['F_start_abs'], end=pair['F_end_abs']),
+                        f"{pair['F_len']} bp"
+                    )
+                )
+                r_iid = self.result_tree.insert(
+                    pair_iid, "end",
+                    text=r_text,
+                    values=(
+                        f"Tm: {pair['R_tm']:.1f}°C",
+                        f"GC: {pair['R_gc']:.1f}%",
+                        self.t("primer_tree_dimer_loc", dimer=pair['R_dimer'], start=pair['R_start_abs'], end=pair['R_end_abs']),
+                        f"{pair['R_len']} bp"
+                    )
+                )
+                
+                self.query_info_map[f_iid] = {
+                    "query_id": f"Q_{q_id}_P_{p_idx+1}_F",
+                    "query_length": pair["F_len"],
+                    "hits": pair.get("F_hits", []),
+                    "no_hits": len(pair.get("F_hits", [])) == 0
+                }
+                self.query_info_map[r_iid] = {
+                    "query_id": f"Q_{q_id}_P_{p_idx+1}_R",
+                    "query_length": pair["R_len"],
+                    "hits": pair.get("R_hits", []),
+                    "no_hits": len(pair.get("R_hits", [])) == 0
+                }
+                
+                for h in pair.get("F_hits", []):
+                    h["_tree_iid"] = f_iid
+                    h["_gene_iid"] = f_iid
+                for h in pair.get("R_hits", []):
+                    h["_tree_iid"] = r_iid
+                    h["_gene_iid"] = r_iid
+
+        children = self.result_tree.get_children()
+        if children:
+            for root_iid in children:
+                self.result_tree.item(root_iid, open=True)
+            self.result_tree.selection_set(children[0])
+            self._on_select_hit(None)
+
+    def _draw_primer_pairs_summary(self, q_id, highlight_pair_idx=None):
+        self.canvas.delete("all")
+        self.header_canvas.delete("all")
+        self.canvas_rect_map = {}
+        
+        q_data = None
+        for q in getattr(self, "primer_design_results", []):
+            if q["query_id"] == q_id:
+                q_data = q
+                break
+        if not q_data:
+            return
+            
+        def parse_abs_coord_string(val):
+            if isinstance(val, (int, float)):
+                return int(val)
+            if isinstance(val, str):
+                if ":" in val:
+                    try:
+                        return int(val.split(":")[-1])
+                    except ValueError:
+                        pass
+                try:
+                    return int(val)
+                except ValueError:
+                    pass
+            return 0
+
+        start_extract = q_data.get("start_extract", 1)
+        end_extract = q_data.get("end_extract", 100)
+        target_start = q_data.get("target_start_abs", start_extract)
+        target_end = q_data.get("target_end_abs", end_extract)
+        subject_id = q_data.get("target_subject_id", "unknown")
+        strand = q_data.get("strand", "+")
+
+        start_val = parse_abs_coord_string(start_extract)
+        end_val = parse_abs_coord_string(end_extract)
+        
+        template_len = q_data.get("template_len")
+        if template_len is None:
+            template_len = max(1, abs(end_val - start_val) + 1)
+            
+        target_start_rel = q_data.get("target_start_rel")
+        target_end_rel = q_data.get("target_end_rel")
+        if target_start_rel is None or target_end_rel is None:
+            ts_abs = parse_abs_coord_string(target_start)
+            te_abs = parse_abs_coord_string(target_end)
+            if strand == "+":
+                target_start_rel = ts_abs - start_val
+                target_end_rel = te_abs - start_val
+            else:
+                target_start_rel = start_val - te_abs
+                target_end_rel = start_val - ts_abs
+                
+        if template_len <= 0: return
+        
+        self.update_idletasks()
+        base_width = self.canvas.winfo_width() - 40
+        if base_width < 100: base_width = 700
+        
+        zoom_factor = getattr(self, "canvas_zoom_factor", 1.0)
+        width = base_width * zoom_factor
+        margin_x, margin_y = 20, 30
+        
+        self.header_canvas.create_text(
+            margin_x, 10,
+            text=self.t("primer_design_summary", q_id=q_id, subject_id=subject_id, start=target_start_rel, end=target_end_rel),
+            anchor="w", font=("Arial", 9, "bold")
+        )
+        self.header_canvas.create_rectangle(margin_x, margin_y, margin_x + width, margin_y + 8, fill="lightgray", outline="gray")
+        
+        if target_start_rel is not None and target_end_rel is not None:
+            x_target_s = margin_x + (target_start_rel / template_len * width)
+            x_target_e = margin_x + (target_end_rel / template_len * width)
+            self.header_canvas.create_rectangle(x_target_s, margin_y, x_target_e, margin_y + 8, fill="#a0c4ff", outline="#1d3557")
+            
+        steps = 5
+        for i in range(steps + 1):
+            x = margin_x + (i * width / steps)
+            self.header_canvas.create_line(x, margin_y + 8, x, margin_y + 13)
+            ruler_val = int(i * template_len / steps)
+            self.header_canvas.create_text(x, margin_y + 18, text=str(ruler_val), font=("Arial", 8))
+            
+        y_offset, bar_height, spacing = 20, 15, 45
+        pairs = q_data.get("pairs", [])
+        
+        for p_idx, pair in enumerate(pairs):
+            y = y_offset + p_idx * spacing
+            is_highlighted = (highlight_pair_idx is not None and p_idx == highlight_pair_idx)
+            color = "#e63946" if is_highlighted else "#457b9d"
+            thickness = 2 if is_highlighted else 1
+            font_weight = "bold" if is_highlighted else "normal"
+            
+            fs, fe = pair["F_start_abs"], pair["F_end_abs"]
+            rs, re_ = pair["R_start_abs"], pair["R_end_abs"]
+            
+            fs_rel = pair.get("F_start")
+            fe_rel = pair.get("F_end", 1) - 1
+            rs_rel = pair.get("R_start")
+            re_rel = pair.get("R_end", 1) - 1
+            
+            if fs_rel is None or fe_rel is None or rs_rel is None or re_rel is None:
+                fs_abs = parse_abs_coord_string(fs)
+                fe_abs = parse_abs_coord_string(fe)
+                rs_abs = parse_abs_coord_string(rs)
+                re_abs = parse_abs_coord_string(re_)
+                if strand == "+":
+                    fs_rel = fs_abs - start_val
+                    fe_rel = fe_abs - start_val
+                    rs_rel = rs_abs - start_val
+                    re_rel = re_abs - start_val
+                else:
+                    fs_rel = start_val - fs_abs
+                    fe_rel = start_val - fe_abs
+                    rs_rel = start_val - rs_abs
+                    re_rel = start_val - re_abs
+            
+            x_fs = margin_x + (fs_rel / template_len * width)
+            x_fe = margin_x + (fe_rel / template_len * width)
+            x_rs = margin_x + (rs_rel / template_len * width)
+            x_re = margin_x + (re_rel / template_len * width)
+            
+            pair_tag = f"pair_elem_{p_idx}"
+            
+            if strand == "+":
+                conn_id = self.canvas.create_line(x_fe, y + bar_height/2, x_rs, y + bar_height/2, dash=(2, 2), fill="gray", tags=pair_tag)
+                f_line_id = self.canvas.create_line(x_fs, y + bar_height/2, x_fe, y + bar_height/2, fill=color, width=thickness+1, arrow="last", arrowshape=(8, 10, 3), tags=pair_tag)
+                f_txt_id = self.canvas.create_text(x_fs, y - 5, text=f"F ({fs_rel}-{fe_rel})", anchor="w", fill=color, font=("Arial", 8, font_weight), tags=pair_tag)
+                
+                r_line_id = self.canvas.create_line(x_re, y + bar_height/2, x_rs, y + bar_height/2, fill=color, width=thickness+1, arrow="last", arrowshape=(8, 10, 3), tags=pair_tag)
+                r_txt_id = self.canvas.create_text(x_re, y - 5, text=f"R ({rs_rel}-{re_rel})", anchor="e", fill=color, font=("Arial", 8, font_weight), tags=pair_tag)
+                mid_x = (x_fe + x_rs) / 2
+            else:
+                conn_id = self.canvas.create_line(x_fs, y + bar_height/2, x_re, y + bar_height/2, dash=(2, 2), fill="gray", tags=pair_tag)
+                f_line_id = self.canvas.create_line(x_fe, y + bar_height/2, x_fs, y + bar_height/2, fill=color, width=thickness+1, arrow="last", arrowshape=(8, 10, 3), tags=pair_tag)
+                f_txt_id = self.canvas.create_text(x_fe, y - 5, text=f"F ({fs_rel}-{fe_rel})", anchor="e", fill=color, font=("Arial", 8, font_weight), tags=pair_tag)
+                
+                r_line_id = self.canvas.create_line(x_rs, y + bar_height/2, x_re, y + bar_height/2, fill=color, width=thickness+1, arrow="last", arrowshape=(8, 10, 3), tags=pair_tag)
+                r_txt_id = self.canvas.create_text(x_rs, y - 5, text=f"R ({rs_rel}-{re_rel})", anchor="w", fill=color, font=("Arial", 8, font_weight), tags=pair_tag)
+                mid_x = (x_fs + x_re) / 2
+            mid_rect_id = self.canvas.create_rectangle(mid_x - 30, y, mid_x + 30, y + bar_height, fill="white", outline="lightgray", tags=pair_tag)
+            mid_text_id = self.canvas.create_text(mid_x, y + bar_height/2, text=f"Pair {p_idx+1}\n{pair['product_len']} bp", fill="black", font=("Arial", 8, font_weight), justify="center", tags=pair_tag)
+            
+            pair_iid = None
+            for iid, val in self.primer_pair_map.items():
+                if val[0] == q_id and val[1] == p_idx:
+                    pair_iid = iid
+                    break
+            if pair_iid:
+                self.canvas_rect_map[conn_id] = pair_iid
+                self.canvas_rect_map[f_line_id] = pair_iid
+                self.canvas_rect_map[f_txt_id] = pair_iid
+                self.canvas_rect_map[r_line_id] = pair_iid
+                self.canvas_rect_map[r_txt_id] = pair_iid
+                self.canvas_rect_map[mid_rect_id] = pair_iid
+                self.canvas_rect_map[mid_text_id] = pair_iid
+                
+            pair_tooltip = (
+                f"Pair {p_idx+1}:\n"
+                f"Forward: 5'-{pair['F_seq']}-3' ({pair['F_len']} bp)\n"
+                f"  Tm: {pair['F_tm']:.1f}°C, GC: {pair['F_gc']:.1f}%, Pos: {fs}-{fe}\n"
+                f"Reverse: 5'-{pair['R_seq']}-3' ({pair['R_len']} bp)\n"
+                f"  Tm: {pair['R_tm']:.1f}°C, GC: {pair['R_gc']:.1f}%, Pos: {re_}-{rs}\n"
+                f"Product Size: {pair['product_len']} bp\n"
+                f"Max Dimer Match: {pair.get('dimer_consec', 0)} bp\n"
+                f"Off-target PCR sites: {pair.get('off_target_sites', 0)}"
+            )
+            
+            self.canvas.tag_bind(pair_tag, "<Enter>", lambda e, txt=pair_tooltip: self._show_canvas_tooltip(e, txt))
+            self.canvas.tag_bind(pair_tag, "<Leave>", lambda e: self._hide_canvas_tooltip())
+            
+        total_h = y_offset + len(pairs) * spacing + 30
+        self.canvas.config(scrollregion=(0, 0, width + 40, total_h))
+
+
+def extract_sbjct_range(alignment_text):
+    if not alignment_text:
+        return None
+    coords = []
+    for line in alignment_text.splitlines():
+        if line.strip().startswith("Sbjct"):
+            parts = line.split()
+            if len(parts) >= 4:
+                try:
+                    coords.append(int(parts[1]))
+                    coords.append(int(parts[3]))
+                except ValueError:
+                    pass
+    if not coords:
+        return None
+    return coords[0], coords[-1]
+
+
+def get_db_sequence(db_prefix, subject_id, start=None, end=None):
+    subject_id = subject_id.lstrip(">").strip()
+    cmd = ["blastdbcmd", "-db", db_prefix, "-entry", subject_id]
+    should_rev = False
+    if start is not None and end is not None:
+        s, e = int(start), int(end)
+        if s > e:
+            s, e = e, s
+            should_rev = True
+        cmd.extend(["-range", f"{s}-{e}"])
+        
+    code, out, err = run_command(cmd, timeout=30)
+    if code != 0:
+        logger.error(f"Failed to run blastdbcmd: {err or out}")
+        if "-range" in cmd:
+            logger.info("Attempting to fetch full sequence as fallback...")
+            cmd = ["blastdbcmd", "-db", db_prefix, "-entry", subject_id]
+            code, out, err = run_command(cmd, timeout=30)
+            if code != 0:
+                return ""
+        else:
+            return ""
+            
+    lines = out.strip().split("\n")
+    seq_lines = [l.strip() for l in lines if l and not l.startswith(">")]
+    seq = "".join(seq_lines).upper()
+    
+    if start is not None and end is not None and "-range" not in cmd:
+        s, e = int(start), int(end)
+        if s > e:
+            sub_seq = seq[e-1:s]
+            mapping = str.maketrans("ATGCN", "TACGN")
+            sub_seq = sub_seq.translate(mapping)[::-1]
+            return sub_seq
+        else:
+            return seq[s-1:e]
+            
+    if should_rev:
+        mapping = str.maketrans("ATGCN", "TACGN")
+        seq = seq.translate(mapping)[::-1]
+        
+    return seq
+
+
+_db_entries_cache = {}
+
+def _parse_blastdb_entry_lines(*texts):
+    """Extract usable entry IDs even when blastdbcmd writes them to stderr. / 即使 blastdbcmd 将条目写入 stderr，也提取可用 entry ID。"""
+    entries = []
+    seen = set()
+    skip_prefixes = (
+        "error:",
+        "warning:",
+        "blast database error",
+        "command timeout",
+        "executing external command",
+    )
+    for text in texts:
+        for raw_line in (text or "").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            lower = line.lower()
+            if lower.startswith(skip_prefixes) or "[blast" in lower:
+                continue
+            if any(ch.isspace() for ch in line):
+                continue
+            if line not in seen:
+                entries.append(line)
+                seen.add(line)
+    return entries
+
+
+def get_db_entry_list(db_prefix):
+    global _db_entries_cache
+    if db_prefix in _db_entries_cache:
+        return _db_entries_cache[db_prefix]
+    
+    # Resolve blastdbcmd once so WSL/Windows path handling stays consistent. / 统一解析 blastdbcmd，保持 WSL/Windows 路径处理一致。
+    exe = "blastdbcmd"
+    resolved_exe = shutil.which(exe)
+    if not resolved_exe and sys.platform != "win32":
+        resolved_exe = shutil.which(exe + ".exe")
+    cmd_name = resolved_exe if resolved_exe else exe
+    
+    last_code, last_out, last_err = 0, "", ""
+    for outfmt in ("%a", "%i"):
+        cmd = [cmd_name, "-db", db_prefix, "-entry", "all", "-outfmt", outfmt]
+        code, out, err = run_command(cmd, timeout=180)
+        last_code, last_out, last_err = code, out, err
+        entries = _parse_blastdb_entry_lines(out, err)
+        if entries:
+            if code != 0:
+                logger.warning(
+                    f"blastdbcmd returned code {code} while listing entries for {db_prefix}, "
+                    f"but {len(entries)} entries were parsed from output."
+                )
+            _db_entries_cache[db_prefix] = entries
+            return entries
+        if code == 0:
+            break
+    
+    logger.error(f"Failed to list entries for database {db_prefix}: {last_err or last_out}")
+    return []
+
+def find_subject_index(entries, subject_id):
+    try:
+        return entries.index(subject_id)
+    except ValueError:
+        pass
+    
+    # Match both raw and cleaned identifiers because BLAST may add lcl| prefixes. / 同时匹配原始和清洗后的 ID，因为 BLAST 可能添加 lcl| 前缀。
+    sub_clean = subject_id.split("|")[-1]
+    for idx, entry in enumerate(entries):
+        entry_clean = entry.split("|")[-1]
+        if entry_clean == sub_clean or entry == sub_clean or entry_clean == subject_id:
+            return idx
+            
+    for idx, entry in enumerate(entries):
+        if subject_id in entry or entry in subject_id:
+            return idx
+            
+    return -1
+
+def resolve_db_entry_name(db_prefix, query_name):
+    query_name = query_name.lstrip(">").strip()
+    entries = get_db_entry_list(db_prefix)
+    if not entries:
+        return query_name
+    
+    # Normalize both query and database identifiers before fuzzy matching. / 模糊匹配前先规范化 query 与数据库 ID。
+    q_clean = query_name.split("|")[-1].strip()
+    
+    if query_name in entries:
+        return query_name
+    if q_clean in entries:
+        return q_clean
+        
+    for entry in entries:
+        e_clean = entry.split("|")[-1].strip()
+        if e_clean == q_clean or e_clean == query_name:
+            return entry
+            
+    for entry in entries:
+        if q_clean.lower() in entry.lower() or entry.lower() in q_clean.lower():
+            return entry
+            
+    return query_name
+
+class DatabaseResolutionError(ValueError):
+    def __init__(self, key, **kwargs):
+        self.key = key
+        self.kwargs = kwargs
+        super().__init__(key)
+
+def find_db_prefix_by_name(db_name):
+    if not db_name:
+        return None
+    records = load_db_records()
+    for prefix, _ in records:
+        base = os.path.basename(prefix)
+        if base.lower() == db_name.lower():
+            return prefix
+    for prefix, _ in records:
+        base = os.path.basename(prefix)
+        if db_name.lower() in base.lower():
+            return prefix
+    for prefix, _ in records:
+        if db_name.lower() in prefix.lower():
+            return prefix
+    return None
+
+def resolve_name_only_query(content, default_db_prefix):
+    """
+    Parses a name-only query, resolves the database and gene name, 
+    retrieves the sequence, and returns a tuple:
+    (resolved_db_prefix, resolved_gene_name, reconstructed_content)
+    
+    If the query is not a name-only query, returns (default_db_prefix, None, content).
+    Raises DatabaseResolutionError if lookup or database resolution fails.
+    """
+    lines = [l.strip() for l in content.split("\n") if l.strip()]
+    if not lines or not lines[0].startswith(">"):
+        return default_db_prefix, None, content
+        
+    subsequent_non_comment = [l for l in lines[1:] if not l.startswith(">") and not l.startswith("#") and not l.startswith(";")]
+    if len(subsequent_non_comment) > 0:
+        return default_db_prefix, None, content
+        
+    name_line = lines[0][1:].strip()
+    
+    # Options use a compact FASTA header syntax, e.g. gene,range=1-200,database=mydb. / 选项使用紧凑 FASTA 标题语法，例如 gene,range=1-200,database=mydb。
+    parts = name_line.split(",")
+    gene_name = parts[0].strip()
+    options = {}
+    for part in parts[1:]:
+        part = part.strip()
+        if "=" in part:
+            k, v = part.split("=", 1)
+            options[k.strip().lower()] = v.strip()
+        else:
+            if not options:
+                gene_name += "," + part
+
+    db_prefix = default_db_prefix
+    db_specified = options.get("database")
+    if db_specified:
+        resolved_prefix = find_db_prefix_by_name(db_specified)
+        if not resolved_prefix:
+            raise DatabaseResolutionError("msg_db_not_found", db=db_specified)
+        db_prefix = resolved_prefix
+
+    if not db_prefix:
+        raise DatabaseResolutionError("msg_no_db_selected")
+
+    range_start = None
+    range_end = None
+    range_str = options.get("range")
+    if range_str and "-" in range_str:
+        r_parts = range_str.split("-")
+        if len(r_parts) == 2:
+            left_val = r_parts[0].strip()
+            right_val = r_parts[1].strip()
+            
+            if left_val == "*":
+                range_start = "*"
+            else:
+                try:
+                    range_start = int(left_val)
+                except ValueError:
+                    range_start = None
+            
+            if right_val == "*":
+                range_end = "*"
+            else:
+                try:
+                    range_end = int(right_val)
+                except ValueError:
+                    range_end = None
+
+    resolved_gene_name = resolve_db_entry_name(db_prefix, gene_name)
+    
+    # Wildcards need the full sequence length before slicing. / 通配符需要先获取完整序列长度再切片。
+    gene_len = 0
+    if range_start == "*" or range_end == "*":
+        full_seq = get_db_sequence(db_prefix, resolved_gene_name)
+        gene_len = len(full_seq) if full_seq else 0
+        
+    if range_start == "*":
+        range_start = 1
+    if range_end == "*":
+        range_end = gene_len if gene_len > 0 else 1
+
+    retrieved_seq = get_db_sequence(db_prefix, resolved_gene_name, range_start, range_end)
+    if not retrieved_seq:
+        raise DatabaseResolutionError("msg_gene_not_found", gene=gene_name, db=os.path.basename(db_prefix))
+
+    if range_start is not None and range_end is not None:
+        reconstructed_content = f">{gene_name},range={range_start}-{range_end}\n{retrieved_seq}\n"
+    else:
+        reconstructed_content = f">{gene_name}\n{retrieved_seq}\n"
+        
+    return db_prefix, resolved_gene_name, reconstructed_content
+
+def map_template_index_to_absolute(index, segments):
+    """Map 0-based template indexes back to 1-based subject coordinates. / 将 0-based 模板索引映射回 1-based subject 坐标。"""
+    accum_len = 0
+    for seg in segments:
+        seg_len = seg["length"]
+        if accum_len <= index < accum_len + seg_len:
+            offset = index - accum_len
+            sub_id = seg["subject_id"]
+            if seg["strand"] == "+":
+                abs_coord = seg["start_coord"] + offset
+            else:
+                abs_coord = seg["end_coord"] - offset
+            return sub_id, abs_coord
+        accum_len += seg_len
+    if segments:
+        last = segments[-1]
+        return last["subject_id"], last["end_coord"] if last["strand"] == "+" else last["start_coord"]
+    return "", 0
+
+def format_absolute_coord(sub_id, abs_coord, main_subject_id):
+    if sub_id == main_subject_id:
+        return abs_coord
+    else:
+        return f"{sub_id}:{abs_coord}"
+
+def prepare_primer_template_context(db_prefix, subject_id, sbjct_start, sbjct_end, query_seq, q_start_pos, q_end_pos, flank_len):
+    """Build a primer template from the selected HSP and in-subject flanks only. / 仅用所选 HSP 及同一 subject 内侧翼构建引物模板。"""
+    sbjct_min = min(sbjct_start, sbjct_end)
+    sbjct_max = max(sbjct_start, sbjct_end)
+    hsp_len = sbjct_max - sbjct_min + 1
+    main_strand = "+" if sbjct_start <= sbjct_end else "-"
+
+    main_seq = get_db_sequence(db_prefix, subject_id)
+    if not main_seq:
+        return None
+    subject_length = len(main_seq)
+    # Do not extend across subjects: flank_len is strictly upstream/downstream inside this subject. / 不跨 subject 延伸：flank_len 严格限制在当前 subject 上下游。
+    extract_start = max(1, sbjct_min - max(0, flank_len))
+    extract_end = min(subject_length, sbjct_max + max(0, flank_len))
+    if extract_start > extract_end:
+        return None
+
+    if main_strand == "+":
+        template_seq = get_db_sequence(db_prefix, subject_id, extract_start, extract_end)
+        target_start = sbjct_min - extract_start
+        segment_start, segment_end = extract_start, extract_end
+    else:
+        template_seq = get_db_sequence(db_prefix, subject_id, extract_end, extract_start)
+        target_start = extract_end - sbjct_max
+        segment_start, segment_end = extract_start, extract_end
+    if not template_seq:
+        return None
+    target_end = target_start + hsp_len - 1
+
+    main_segment = {
+        "subject_id": subject_id,
+        "start_coord": segment_start,
+        "end_coord": segment_end,
+        "strand": main_strand,
+        "length": len(template_seq),
+        "sequence": template_seq,
+    }
+    all_segments = [main_segment]
+    sub_start_ext, start_ext_abs = map_template_index_to_absolute(0, all_segments)
+    sub_end_ext, end_ext_abs = map_template_index_to_absolute(len(template_seq) - 1, all_segments)
+    query_length = hsp_len
+
+    return {
+        "template_seq": template_seq,
+        "target_start": target_start,
+        "target_end": target_end,
+        "all_segments": all_segments,
+        "start_extract": format_absolute_coord(sub_start_ext, start_ext_abs, subject_id),
+        "end_extract": format_absolute_coord(sub_end_ext, end_ext_abs, subject_id),
+        "strand": main_strand,
+        "query_length": query_length,
+        "q_start_pos": 1,
+        "q_end_pos": hsp_len,
+    }
+
+
+def prepare_sequence_primer_context(query_id, query_seq):
+    """Use the input query itself as the design template when no mapping BLAST is run. / 未运行定位 BLAST 时，直接用输入 query 作为设计模板。"""
+    template_seq = clean_dna_seq(query_seq).replace("U", "T")
+    if not template_seq:
+        return None
+    seq_len = len(template_seq)
+    segment = {
+        "subject_id": query_id,
+        "start_coord": 1,
+        "end_coord": seq_len,
+        "strand": "+",
+        "length": seq_len,
+        "sequence": template_seq,
+    }
+    return {
+        "template_seq": template_seq,
+        "target_start": 0,
+        "target_end": seq_len - 1,
+        "all_segments": [segment],
+        "start_extract": 1,
+        "end_extract": seq_len,
+        "strand": "+",
+        "query_length": seq_len,
+        "q_start_pos": 1,
+        "q_end_pos": seq_len,
+    }
+
+
+def check_cross_dimer(seq1, seq2):
+    s1 = clean_dna_seq(seq1)
+    s2 = clean_dna_seq(seq2)
+    l1 = len(s1)
+    l2 = len(s2)
+    if l1 == 0 or l2 == 0:
+        return 0, 0
+    rev_s2 = reverse_complement(s2)
+    
+    max_consec = 0
+    max_total = 0
+    for offset in range(-l2 + 1, l1):
+        current_consec = 0
+        current_total = 0
+        for i in range(l1):
+            j = i + offset
+            if 0 <= j < l2:
+                is_match = (
+                    (s1[i] == 'A' and rev_s2[j] == 'T') or
+                    (s1[i] == 'T' and rev_s2[j] == 'A') or
+                    (s1[i] == 'G' and rev_s2[j] == 'C') or
+                    (s1[i] == 'C' and rev_s2[j] == 'G')
+                )
+                if is_match:
+                    current_consec += 1
+                    current_total += 1
+                    if current_consec > max_consec:
+                        max_consec = current_consec
+                else:
+                    current_consec = 0
+        if current_total > max_total:
+            max_total = current_total
+            
+    return max_consec, max_total
+
+
+def _base_counts(seq):
+    return seq.count("A"), seq.count("T") + seq.count("U"), seq.count("G"), seq.count("C")
+
+
+def _basic_primer_metrics(seq):
+    length = len(seq)
+    if length == 0:
+        return None
+    if re.search(r"[^ACGTUN]", seq):
+        return None
+    a_count, t_count, g_count, c_count = _base_counts(seq)
+    gc_count = g_count + c_count
+    gc = gc_count / length * 100.0
+    if length < 14:
+        tm = 2.0 * (a_count + t_count) + 4.0 * gc_count
+    else:
+        tm = 64.9 + 41.0 * (gc_count - 16.4) / length
+    return tm, gc
+
+
+def _make_primer_candidate(seq, start, end, max_dimer):
+    metrics = calculate_primer_metrics(seq)
+    if metrics["dimer_consec"] > max_dimer:
+        return None
+    return {
+        "seq": seq,
+        "start": start,
+        "end": end,
+        "tm": metrics["tm"],
+        "gc": metrics["gc"],
+        "len": end - start,
+        "dimer_consec": metrics["dimer_consec"],
+        "dimer_total": metrics["dimer_total"],
+    }
+
+
+def _normalize_design_range(range_value, default_start, default_end, template_len):
+    if range_value is None:
+        start, end = default_start, default_end
+    else:
+        start, end = range_value
+    start = max(0, min(template_len, int(start)))
+    end = max(0, min(template_len, int(end)))
+    if end < start:
+        start, end = end, start
+    return start, end
+
+
+def _generate_primer_candidates(template_seq, design_range, min_len, max_len, min_tm, max_tm, min_gc, max_gc, max_dimer, reverse=False):
+    """Generate candidates with cheap Tm/GC filtering before expensive dimer checks. / 先用低成本 Tm/GC 过滤，再执行较昂贵的二聚体检查。"""
+    start_limit, end_limit = design_range
+    candidates = []
+    metrics_cache = {}
+    for start in range(start_limit, end_limit):
+        max_len_here = min(max_len, end_limit - start)
+        if max_len_here < min_len:
+            continue
+        for length in range(min_len, max_len_here + 1):
+            raw_seq = template_seq[start:start + length]
+            seq = reverse_complement(raw_seq) if reverse else raw_seq
+            basic = _basic_primer_metrics(seq)
+            if not basic:
+                continue
+            tm, gc = basic
+            if not (min_tm <= tm <= max_tm and min_gc <= gc <= max_gc):
+                continue
+            candidate = metrics_cache.get(seq)
+            if candidate is None:
+                candidate = _make_primer_candidate(seq, start, start + length, max_dimer)
+                metrics_cache[seq] = candidate or False
+            elif candidate is not False:
+                candidate = dict(candidate, start=start, end=start + length)
+            if candidate and candidate is not False:
+                candidates.append(candidate)
+    candidates.sort(key=lambda item: item["start"])
+    return candidates
+
+
+def _primer_candidate_quality(candidate, opt_tm):
+    gc_penalty = abs(candidate["gc"] - 50.0) / 10.0
+    return abs(candidate["tm"] - opt_tm) + gc_penalty + candidate["dimer_consec"] * 0.25
+
+
+def _cheap_pair_quality(forward, reverse, opt_tm):
+    return (
+        abs(forward["tm"] - reverse["tm"]) * 1.5
+        + abs(forward["tm"] - opt_tm)
+        + abs(reverse["tm"] - opt_tm)
+        + (forward["dimer_consec"] + reverse["dimer_consec"]) * 0.25
+    )
+
+
+def _value_bucket(value, low, high, bucket_count):
+    if bucket_count <= 1 or high <= low:
+        return 0
+    ratio = (value - low) / (high - low)
+    return max(0, min(bucket_count - 1, int(ratio * bucket_count)))
+
+
+def _round_robin_groups(groups):
+    ordered = []
+    max_len = max((len(items) for items in groups.values()), default=0)
+    for rank in range(max_len):
+        for key in sorted(groups):
+            items = groups[key]
+            if rank < len(items):
+                ordered.append(items[rank])
+    return ordered
+
+
+def _select_diverse_candidates(candidates, opt_tm, design_range, limit, bucket_count=48, per_bucket=18):
+    """Keep strong candidates from many position buckets instead of one local optimum. / 从多个位置桶保留优质候选，避免集中在单一局部最优。"""
+    if len(candidates) <= limit:
+        return candidates
+    start_limit, end_limit = design_range
+    groups = {}
+    for candidate in candidates:
+        bucket = _value_bucket(candidate["start"], start_limit, end_limit, bucket_count)
+        groups.setdefault(bucket, []).append(candidate)
+    for bucket, items in groups.items():
+        items.sort(key=lambda item: _primer_candidate_quality(item, opt_tm))
+        groups[bucket] = items[:per_bucket]
+    selected = _round_robin_groups(groups)
+    if len(selected) < limit:
+        selected_ids = {id(item) for item in selected}
+        leftovers = [item for item in candidates if id(item) not in selected_ids]
+        leftovers.sort(key=lambda item: _primer_candidate_quality(item, opt_tm))
+        selected.extend(leftovers[:limit - len(selected)])
+    selected.sort(key=lambda item: item["start"])
+    return selected[:limit]
+
+
+def _pair_score(forward, reverse, product_len, consec, total, opt_tm, min_product, max_product):
+    tm_diff = abs(forward["tm"] - reverse["tm"])
+    f_opt_diff = abs(forward["tm"] - opt_tm)
+    r_opt_diff = abs(reverse["tm"] - opt_tm)
+    gc_balance = abs(forward["gc"] - 50.0) / 10.0 + abs(reverse["gc"] - 50.0) / 10.0
+    product_mid = (min_product + max_product) / 2.0
+    product_span = max(1.0, max_product - min_product)
+    product_penalty = abs(product_len - product_mid) / product_span
+    return (
+        tm_diff * 2.0
+        + f_opt_diff
+        + r_opt_diff
+        + gc_balance
+        + consec * 0.8
+        + total * 0.05
+        + product_penalty
+    )
+
+
+def _pair_diversity_key(pair, f_range, r_range, min_product, max_product):
+    f_bucket = _value_bucket(pair["F_start"], f_range[0], f_range[1], 24)
+    r_bucket = _value_bucket(pair["R_start"], r_range[0], r_range[1], 24)
+    product_bucket = _value_bucket(pair["product_len"], min_product, max_product, 20)
+    return f_bucket, r_bucket, product_bucket
+
+
+def _select_diverse_pairs(pair_by_key, max_pairs):
+    """Return high-quality pairs while avoiding repeated primer sequences. / 返回高质量引物对，同时避免重复引物序列。"""
+    pairs = sorted(pair_by_key.values(), key=lambda item: item["score"])
+    if not max_pairs or len(pairs) <= max_pairs:
+        deduped = []
+        seen_seq_pairs = set()
+        for pair in pairs:
+            seq_key = (pair["F_seq"], pair["R_seq"])
+            if seq_key in seen_seq_pairs:
+                continue
+            seen_seq_pairs.add(seq_key)
+            deduped.append(pair)
+        return deduped
+    selected = []
+    seen_seq_pairs = set()
+    f_seq_counts = {}
+    r_seq_counts = {}
+    for pair in pairs:
+        seq_key = (pair["F_seq"], pair["R_seq"])
+        if seq_key in seen_seq_pairs:
+            continue
+        if f_seq_counts.get(pair["F_seq"], 0) >= 3 or r_seq_counts.get(pair["R_seq"], 0) >= 3:
+            continue
+        selected.append(pair)
+        seen_seq_pairs.add(seq_key)
+        f_seq_counts[pair["F_seq"]] = f_seq_counts.get(pair["F_seq"], 0) + 1
+        r_seq_counts[pair["R_seq"]] = r_seq_counts.get(pair["R_seq"], 0) + 1
+        if len(selected) >= max_pairs:
+            return selected
+    if len(selected) < max_pairs:
+        selected_ids = {id(pair) for pair in selected}
+        for pair in pairs:
+            seq_key = (pair["F_seq"], pair["R_seq"])
+            if id(pair) in selected_ids or seq_key in seen_seq_pairs:
+                continue
+            selected.append(pair)
+            selected_ids.add(id(pair))
+            seen_seq_pairs.add(seq_key)
+            if len(selected) >= max_pairs:
+                break
+    return selected
+
+
+def design_primers(template_seq, target_start, target_end,
+                   min_tm=55.0, opt_tm=60.0, max_tm=65.0,
+                   min_gc=30.0, max_gc=70.0,
+                   min_len=18, max_len=25,
+                   min_product=100, max_product=300,
+                   max_dimer=4, f_range=None, r_range=None,
+                   max_tm_diff=2.0, max_pairs=None,
+                   max_seconds=None, stats=None):
+    """Design diverse primer pairs within bounded candidate and time budgets. / 在候选数量和时间预算内设计多样化引物对。"""
+    if stats is None:
+        stats = {}
+    start_time = time.monotonic()
+    deadline = start_time + max_seconds if max_seconds else None
+
+    def reached_deadline():
+        if deadline is None:
+            return False
+        if time.monotonic() <= deadline:
+            return False
+        stats["timed_out"] = True
+        return True
+
+    template_seq = template_seq.upper().replace("U", "T")
+    T_len = len(template_seq)
+    if not template_seq or min_len <= 0 or max_len < min_len:
+        return []
+    
+    f_range = _normalize_design_range(f_range, 0, target_start, T_len)
+    r_range = _normalize_design_range(r_range, target_end, T_len, T_len)
+    f_candidates = _generate_primer_candidates(
+        template_seq, f_range, min_len, max_len, min_tm, max_tm, min_gc, max_gc, max_dimer, reverse=False
+    )
+    r_candidates = _generate_primer_candidates(
+        template_seq, r_range, min_len, max_len, min_tm, max_tm, min_gc, max_gc, max_dimer, reverse=True
+    )
+    stats["forward_candidates"] = len(f_candidates)
+    stats["reverse_candidates"] = len(r_candidates)
+    f_candidates = _select_diverse_candidates(
+        f_candidates, opt_tm, f_range, PRIMER_FORWARD_CANDIDATE_LIMIT
+    )
+    r_candidates = _select_diverse_candidates(
+        r_candidates, opt_tm, r_range, PRIMER_REVERSE_CANDIDATE_LIMIT
+    )
+    stats["forward_candidates_used"] = len(f_candidates)
+    stats["reverse_candidates_used"] = len(r_candidates)
+    r_starts = [candidate["start"] for candidate in r_candidates]
+                
+    pair_by_key = {}
+    pair_pool_limit = max_pairs * PRIMER_PAIR_POOL_MULTIPLIER if max_pairs else None
+    # Round-robin forward buckets improves coordinate diversity before pairing. / 对正向候选按位置桶轮询，提高配对前的坐标多样性。
+    f_groups = {}
+    for candidate in f_candidates:
+        bucket = _value_bucket(candidate["start"], f_range[0], f_range[1], 36)
+        f_groups.setdefault(bucket, []).append(candidate)
+    for bucket, items in f_groups.items():
+        items.sort(key=lambda item: _primer_candidate_quality(item, opt_tm))
+    f_scan_order = _round_robin_groups(f_groups)
+
+    for f in f_scan_order:
+        if reached_deadline():
+            break
+        r_start_min = f["start"] + min_product
+        r_start_max = f["start"] + max_product
+        left = bisect_left(r_starts, r_start_min)
+        right = bisect_right(r_starts, r_start_max)
+        r_window = r_candidates[left:right]
+        if len(r_window) > PRIMER_PAIR_WINDOW_LIMIT:
+            r_window = sorted(r_window, key=lambda item: _cheap_pair_quality(f, item, opt_tm))[:PRIMER_PAIR_WINDOW_LIMIT]
+        else:
+            r_window = sorted(r_window, key=lambda item: _cheap_pair_quality(f, item, opt_tm))
+        for r in r_window:
+            if reached_deadline():
+                break
+            if f["end"] >= r["start"]:
+                continue
+            if abs(f["tm"] - r["tm"]) > max_tm_diff:
+                continue
+                
+            product_len = r["end"] - f["start"]
+            if min_product <= product_len <= max_product:
+                consec, total = check_cross_dimer(f["seq"], r["seq"])
+                if consec > max_dimer:
+                    continue
+                score = _pair_score(f, r, product_len, consec, total, opt_tm, min_product, max_product)
+                
+                pair = {
+                    "F_seq": f["seq"], "R_seq": r["seq"],
+                    "F_start": f["start"], "F_end": f["end"],
+                    "R_start": r["start"], "R_end": r["end"],
+                    "F_tm": f["tm"], "R_tm": r["tm"],
+                    "F_gc": f["gc"], "R_gc": r["gc"],
+                    "F_len": f["len"], "R_len": r["len"],
+                    "product_len": product_len, "score": score,
+                    "dimer_consec": consec, "dimer_total": total,
+                    "F_dimer": f["dimer_consec"], "R_dimer": r["dimer_consec"]
+                }
+                # One best pair per coordinate/product bucket prevents near-duplicate output. / 每个坐标和产物长度桶只保留最优引物对，减少近重复结果。
+                diversity_key = _pair_diversity_key(pair, f_range, r_range, min_product, max_product)
+                existing_pair = pair_by_key.get(diversity_key)
+                if existing_pair is None or pair["score"] < existing_pair["score"]:
+                    pair_by_key[diversity_key] = pair
+                if pair_pool_limit and len(pair_by_key) >= pair_pool_limit:
+                    stats["stopped_at_limit"] = True
+                    break
+        if pair_pool_limit and len(pair_by_key) >= pair_pool_limit:
+            break
+                
+    pairs = _select_diverse_pairs(pair_by_key, max_pairs)
+    stats["pairs_found"] = len(pairs)
+    stats["completed"] = not stats.get("timed_out", False)
+    return pairs
+
+
+def check_primer_binding(hit):
+    try:
+        aln_len = int(hit["length"])
+    except Exception:
+        return False
+    
+    ident_pct = 100.0
+    if "identity" in hit:
+        m = re.search(r"\((\d+)%\)", hit["identity"])
+        if m:
+            ident_pct = float(m.group(1))
+            
+    if aln_len >= 12 and ident_pct >= 70.0:
+        return True
+    return False
+
+
+def count_off_target_amplifications(pair_idx, hits_F, hits_R, target_subject_id, target_start, target_end, max_product_limit=4000):
+    products = []
+    from collections import defaultdict
+    f_groups = defaultdict(list)
+    r_groups = defaultdict(list)
+    
+    for h in hits_F:
+        if check_primer_binding(h):
+            f_groups[h["subject_id"]].append(h)
+    for h in hits_R:
+        if check_primer_binding(h):
+            r_groups[h["subject_id"]].append(h)
+            
+    all_subjects = set(f_groups.keys()).union(r_groups.keys())
+    
+    for sub_id in all_subjects:
+        f_hits = f_groups[sub_id]
+        r_hits = r_groups[sub_id]
+        if not f_hits or not r_hits:
+            continue
+            
+        for fh in f_hits:
+            f_range = extract_sbjct_range(fh["alignment_text"])
+            if not f_range:
+                continue
+            fs, fe = f_range
+            f_strand = "+" if fs <= fe else "-"
+            f_min = min(fs, fe)
+            f_max = max(fs, fe)
+            
+            for rh in r_hits:
+                r_range = extract_sbjct_range(rh["alignment_text"])
+                if not r_range:
+                    continue
+                rs, re_ = r_range
+                r_strand = "+" if rs <= re_ else "-"
+                r_min = min(rs, re_)
+                r_max = max(rs, re_)
+                
+                if f_strand == r_strand:
+                    continue
+                    
+                if f_strand == "+" and r_strand == "-":
+                    if f_min < r_max:
+                        p_len = r_max - f_min + 1
+                        if 50 <= p_len <= max_product_limit:
+                            is_target = False
+                            if sub_id == target_subject_id:
+                                if not (r_max < target_start or f_min > target_end):
+                                    is_target = True
+                            products.append({
+                                "subject_id": sub_id,
+                                "start": f_min,
+                                "end": r_max,
+                                "length": p_len,
+                                "is_target": is_target
+                            })
+                            
+                elif f_strand == "-" and r_strand == "+":
+                    if r_min < f_max:
+                        p_len = f_max - r_min + 1
+                        if 50 <= p_len <= max_product_limit:
+                            is_target = False
+                            if sub_id == target_subject_id:
+                                if not (f_max < target_start or r_min > target_end):
+                                    is_target = True
+                            products.append({
+                                "subject_id": sub_id,
+                                "start": r_min,
+                                "end": f_max,
+                                "length": p_len,
+                                "is_target": is_target
+                            })
+                            
+    return products
+
+
+class PrimerParamWarningDialog(tk.Toplevel):
+    def __init__(self, parent, issues, on_apply_rec, on_continue):
+        super().__init__(parent)
+        self.title(parent.t("primer_warn_title"))
+        self.geometry("520x320")
+        self.resizable(False, False)
+        self.transient(parent)
+        self.grab_set()
+        
+        main_frm = ttk.Frame(self, padding=20)
+        main_frm.pack(fill="both", expand=True)
+        
+        body_frm = ttk.Frame(main_frm)
+        body_frm.pack(fill="both", expand=True)
+        pack_dialog_icon(body_frm, "warning")
+        text_frm = ttk.Frame(body_frm)
+        text_frm.pack(side="left", fill="both", expand=True)
+
+        lbl_title = ttk.Label(text_frm, text=parent.t("primer_warn_title"), font=("TkDefaultFont", 12, "bold"), foreground="#b83232")
+        lbl_title.pack(anchor="w", pady=(0, 10))
+        
+        issues_text = "\n".join([f"• {issue}" for issue in issues])
+        msg_text = parent.t("primer_warn_msg", issues=issues_text)
+        
+        lbl_msg = ttk.Label(text_frm, text=msg_text, justify="left", wrap=430)
+        lbl_msg.pack(anchor="w", fill="both", expand=True, pady=(0, 20))
+        
+        btn_frm = ttk.Frame(main_frm)
+        btn_frm.pack(fill="x", side="bottom")
+        
+        def handle_apply():
+            self.destroy()
+            on_apply_rec()
+            
+        def handle_continue():
+            self.destroy()
+            on_continue()
+            
+        btn_apply = ttk.Button(btn_frm, text=parent.t("primer_warn_apply_rec"), command=handle_apply)
+        btn_apply.pack(side="left", padx=5)
+        
+        btn_cont = ttk.Button(btn_frm, text=parent.t("primer_warn_continue"), command=handle_continue)
+        btn_cont.pack(side="left", padx=5)
+        
+        btn_cancel = ttk.Button(btn_frm, text=parent.t("primer_warn_cancel"), command=self.destroy)
+        btn_cancel.pack(side="right", padx=5)
+        center_window_on_parent(self, parent)
+
+
+# Relative primer-range formatting helpers. / 引物相对范围格式化辅助函数。
+def format_rel_val(val, is_reverse, seq_len, is_limit=False):
+    if not is_reverse:
+        if val < 0:
+            return f"*{abs(val)}"
+        if val == 0 and is_limit:
+            return "*0"
+        return str(val)
+    else:
+        if val > seq_len:
+            return f"*{val - seq_len}"
+        if val == seq_len and is_limit:
+            return "*0"
+        return str(val)
+
+def parse_rel_val(s, is_reverse, seq_len, flank_len):
+    s = s.strip()
+    if not s:
+        raise ValueError("Empty value")
+    if s.startswith("*"):
+        val = int(s[1:].strip())
+        if not is_reverse:
+            return -val
+        else:
+            return seq_len + val
+    else:
+        val = int(s)
+        if not is_reverse:
+            return val
+        else:
+            if val < 0:
+                raise ValueError("Reverse range values cannot be negative")
+            return val
+
+def map_query_rel_to_template(q_pos, q_start, query_length, target_start, T_len):
+    q_start_template = target_start - (q_start - 1)
+    t_idx = q_start_template + q_pos
+    if t_idx < 0:
+        t_idx = 0
+    if t_idx > T_len:
+        t_idx = T_len
+    return t_idx
+
+# Double-thumb range slider for primer design windows. / 引物设计窗口使用的双滑块范围控件。
+class RangeSlider(tk.Canvas):
+    def __init__(self, parent, is_reverse=False, width=150, height=45, callback=None, **kwargs):
+        bg = None
+        try: bg = parent.cget("background")
+        except Exception: pass
+        if not bg:
+            try: bg = ttk.Style().lookup("TFrame", "background")
+            except Exception: bg = "#f0f0f0"
+            
+        super().__init__(parent, width=width, height=height, bg=bg, highlightthickness=0, **kwargs)
+        self.is_reverse = is_reverse
+        self.width = width
+        self.height = height
+        self.callback = callback
+        
+        self.min_val = 0
+        self.max_val = 100
+        self.mid_val = 50
+        self.low_val = 0
+        self.high_val = 100
+        
+        self.margin = 10
+        self.slider_width = self.width - 2 * self.margin
+        self.bar_y = 15
+        self.thumb_radius = 6
+        
+        self.active_thumb = None
+        
+        self._redraw()
+        
+        self.bind("<Button-1>", self._on_press)
+        self.bind("<B1-Motion>", self._on_drag)
+        self.bind("<ButtonRelease-1>", self._on_release)
+        
+    def set_bounds(self, min_val, mid_val, max_val):
+        self.min_val = int(min_val)
+        self.mid_val = int(mid_val)
+        self.max_val = int(max_val)
+        self.low_val = max(self.min_val, min(self.max_val, self.low_val))
+        self.high_val = max(self.min_val, min(self.max_val, self.high_val))
+        if self.low_val > self.high_val:
+            self.low_val = self.high_val
+        self._redraw()
+        
+    def set_values(self, low_val, high_val):
+        self.low_val = max(self.min_val, min(self.max_val, int(low_val)))
+        self.high_val = max(self.min_val, min(self.max_val, int(high_val)))
+        if self.low_val > self.high_val:
+            self.low_val = self.high_val
+        self._redraw()
+        
+    def _val_to_x(self, val):
+        if self.max_val == self.min_val:
+            return self.margin
+        ratio = (val - self.min_val) / (self.max_val - self.min_val)
+        return self.margin + ratio * self.slider_width
+        
+    def _x_to_val(self, x):
+        ratio = (x - self.margin) / self.slider_width
+        ratio = max(0.0, min(1.0, ratio))
+        return int(self.min_val + ratio * (self.max_val - self.min_val))
+        
+    def _redraw(self):
+        self.delete("all")
+        
+        self.create_line(self.margin, self.bar_y, self.margin + self.slider_width, self.bar_y, fill="#cccccc", width=4)
+        
+        x_low = self._val_to_x(self.low_val)
+        x_high = self._val_to_x(self.high_val)
+        self.create_line(x_low, self.bar_y, x_high, self.bar_y, fill="#457b9d", width=4)
+        
+        self.create_line(self.margin, self.bar_y - 4, self.margin, self.bar_y + 4, fill="gray")
+        lbl_left = self._format_tick_val(self.min_val, is_min=True)
+        self.create_text(self.margin, self.bar_y + 16, text=lbl_left, font=("Arial", 7), fill="gray")
+        
+        x_mid = self._val_to_x(self.mid_val)
+        self.create_line(x_mid, self.bar_y - 4, x_mid, self.bar_y + 4, fill="gray")
+        lbl_mid = self._format_tick_val(self.mid_val, is_mid=True)
+        self.create_text(x_mid, self.bar_y + 16, text=lbl_mid, font=("Arial", 7), fill="gray")
+        
+        x_right = self.margin + self.slider_width
+        self.create_line(x_right, self.bar_y - 4, x_right, self.bar_y + 4, fill="gray")
+        lbl_right = self._format_tick_val(self.max_val, is_max=True)
+        self.create_text(x_right, self.bar_y + 16, text=lbl_right, font=("Arial", 7), fill="gray")
+        
+        self.create_oval(x_low - self.thumb_radius, self.bar_y - self.thumb_radius,
+                          x_low + self.thumb_radius, self.bar_y + self.thumb_radius,
+                          fill="#e63946", outline="#990000", tags="low_thumb")
+                          
+        self.create_oval(x_high - self.thumb_radius, self.bar_y - self.thumb_radius,
+                          x_high + self.thumb_radius, self.bar_y + self.thumb_radius,
+                          fill="#1d3557", outline="#0a1128", tags="high_thumb")
+                          
+    def _format_tick_val(self, val, is_min=False, is_mid=False, is_max=False):
+        if not self.is_reverse:
+            if is_min:
+                if val < 0:
+                    return f"*{abs(val)}"
+                else:
+                    return "*0"
+            elif is_mid:
+                return "0"
+            else:
+                return str(val)
+        else:
+            if is_max:
+                if val > self.mid_val:
+                    return f"*{val - self.mid_val}"
+                else:
+                    return "*0"
+            elif is_mid:
+                return str(self.mid_val)
+            else:
+                return str(val)
+            
+    def _on_press(self, event):
+        x = event.x
+        x_low = self._val_to_x(self.low_val)
+        x_high = self._val_to_x(self.high_val)
+        
+        dist_low = abs(x - x_low)
+        dist_high = abs(x - x_high)
+        
+        if dist_low <= self.thumb_radius + 4 and dist_low <= dist_high:
+            self.active_thumb = 'low'
+        elif dist_high <= self.thumb_radius + 4:
+            self.active_thumb = 'high'
+        else:
+            self.active_thumb = None
+            
+    def _on_drag(self, event):
+        if not self.active_thumb:
+            return
+        x = event.x
+        val = self._x_to_val(x)
+        
+        if self.active_thumb == 'low':
+            if val > self.high_val:
+                val = self.high_val
+            self.low_val = val
+        else:
+            if val < self.low_val:
+                val = self.low_val
+            self.high_val = val
+            
+        self._redraw()
+        if self.callback:
+            self.callback(self.low_val, self.high_val)
+            
+    def _on_release(self, event):
+        self.active_thumb = None
+
+class PrimerDesignDialog(tk.Toplevel):
+    def __init__(self, main_app, parsed_queries):
+        super().__init__(main_app)
+        self.main_app = main_app
+        self.parsed_queries = parsed_queries
+        
+        self.title(self.main_app.t("primer_design_win_title"))
+        self.geometry("1200x750")
+        self.minsize(1000, 600)
+        
+        self.transient(main_app)
+        self.grab_set()
+        self.lift()
+        self.focus_force()
+        
+        self.selected_hsps = {}
+        self.gene_indices = {}
+        self.query_f_ranges = {}
+        self.query_r_ranges = {}
+        
+        for q in self.parsed_queries:
+            q_id = q["query_id"]
+            self.gene_indices[q_id] = 0
+            if not q.get("no_hits") and q.get("hits"):
+                self.selected_hsps[q_id] = q["hits"][0]
+            else:
+                self.selected_hsps[q_id] = None
+                
+        self._build_ui()
+        
+    def _create_param_row(self, parent, label_key, var, row):
+        lbl = ttk.Label(parent, text=self.main_app.t(label_key))
+        lbl.grid(row=row, column=0, sticky="w", padx=5, pady=5)
+        entry = ttk.Entry(parent, textvariable=var, width=10)
+        entry.grid(row=row, column=1, sticky="w", padx=5, pady=5)
+        return entry
+
+    def _create_range_param_row(self, parent, label_key, min_var, max_var, row):
+        lbl = ttk.Label(parent, text=self.main_app.t(label_key))
+        lbl.grid(row=row, column=0, sticky="w", padx=5, pady=5)
+        
+        frm = ttk.Frame(parent)
+        frm.grid(row=row, column=1, sticky="w", padx=5, pady=5)
+        
+        entry_min = ttk.Entry(frm, textvariable=min_var, width=8)
+        entry_min.pack(side="left")
+        
+        lbl_dash = ttk.Label(frm, text=" - ")
+        lbl_dash.pack(side="left", padx=2)
+        
+        entry_max = ttk.Entry(frm, textvariable=max_var, width=8)
+        entry_max.pack(side="left")
+
+    def _create_product_range_row(self, parent, label_key, min_var, max_var, row, saved_mode="absolute"):
+        frm_lbl = ttk.Frame(parent)
+        frm_lbl.grid(row=row, column=0, sticky="w", padx=5, pady=5)
+        
+        lbl = ttk.Label(frm_lbl, text=self.main_app.t(label_key))
+        lbl.pack(side="left")
+        
+        self.product_mode_combo = ttk.Combobox(
+            frm_lbl, 
+            state="readonly",
+            values=[
+                self.main_app.t("primer_product_mode_abs"),
+                self.main_app.t("primer_product_mode_rel")
+            ],
+            width=12
+        )
+        self.product_mode_combo.pack(side="left", padx=(5, 0))
+        
+        frm_inputs = ttk.Frame(parent)
+        frm_inputs.grid(row=row, column=1, sticky="w", padx=5, pady=5)
+        
+        self.lbl_prefix1 = ttk.Label(frm_inputs, text="")
+        self.lbl_prefix1.pack(side="left")
+        
+        entry_min = ttk.Entry(frm_inputs, textvariable=min_var, width=5)
+        entry_min.pack(side="left")
+        
+        self.lbl_dash = ttk.Label(frm_inputs, text=" - ")
+        self.lbl_dash.pack(side="left", padx=2)
+        
+        self.lbl_prefix2 = ttk.Label(frm_inputs, text="")
+        self.lbl_prefix2.pack(side="left")
+        
+        entry_max = ttk.Entry(frm_inputs, textvariable=max_var, width=5)
+        entry_max.pack(side="left")
+        
+        self.lbl_suffix = ttk.Label(frm_inputs, text=" bp")
+        self.lbl_suffix.pack(side="left", padx=2)
+        
+        if saved_mode == "relative":
+            self.product_mode_combo.current(1)
+            self.lbl_prefix1.config(text=self.main_app.t("primer_product_seqlen") + "+")
+            self.lbl_prefix2.config(text=self.main_app.t("primer_product_seqlen") + "+")
+        else:
+            self.product_mode_combo.current(0)
+        
+        def update_labels(*args):
+            mode = self.product_mode_combo.get()
+            if mode == self.main_app.t("primer_product_mode_rel"):
+                self.lbl_prefix1.config(text=self.main_app.t("primer_product_seqlen") + "+")
+                self.lbl_prefix2.config(text=self.main_app.t("primer_product_seqlen") + "+")
+                if min_var.get() == "150" and max_var.get() == "300":
+                    min_var.set("0")
+                    max_var.set("300")
+            else:
+                self.lbl_prefix1.config(text="")
+                self.lbl_prefix2.config(text="")
+                if min_var.get() == "0" and max_var.get() == "300":
+                    min_var.set("150")
+                    max_var.set("300")
+                
+        self.product_mode_combo.bind("<<ComboboxSelected>>", update_labels)
+
+    def _create_slider_range_row(self, label_text, left_var, right_var, is_reverse, row):
+        lbl = ttk.Label(self.left_frm, text=label_text)
+        lbl.grid(row=row, column=0, sticky="w", padx=5, pady=5)
+        
+        frm = ttk.Frame(self.left_frm)
+        frm.grid(row=row, column=1, sticky="w", padx=5, pady=5)
+        
+        entry_left = ttk.Entry(frm, textvariable=left_var, width=6)
+        entry_left.pack(side="left", padx=(0, 2))
+        
+        slider = RangeSlider(frm, is_reverse=is_reverse, width=150, height=45)
+        slider.pack(side="left", padx=2)
+        
+        entry_right = ttk.Entry(frm, textvariable=right_var, width=6)
+        entry_right.pack(side="left", padx=(2, 0))
+        
+        def on_slider_move(low, high):
+            seq_len = self._get_current_query_len()
+            left_var.set(format_rel_val(low, is_reverse, seq_len, is_limit=(not is_reverse)))
+            right_var.set(format_rel_val(high, is_reverse, seq_len, is_limit=is_reverse))
+            q_id = self.active_query_var.get()
+            if q_id:
+                if not is_reverse:
+                    self.query_f_ranges[q_id] = (low, high)
+                else:
+                    self.query_r_ranges[q_id] = (low, high)
+            
+        slider.callback = on_slider_move
+        
+        def on_entry_change(*args):
+            try:
+                if not self.blast_run_done:
+                    flank_len = 0
+                else:
+                    flank_len = int(self.flank_len_var.get())
+            except ValueError:
+                flank_len = 150
+            seq_len = self._get_current_query_len()
+            
+            try:
+                low = parse_rel_val(left_var.get(), is_reverse, seq_len, flank_len)
+                high = parse_rel_val(right_var.get(), is_reverse, seq_len, flank_len)
+                
+                min_b = 0 if is_reverse else -flank_len
+                max_b = seq_len + flank_len if is_reverse else seq_len
+                
+                low = max(min_b, min(max_b, low))
+                high = max(min_b, min(max_b, high))
+                if low > high:
+                    low = high
+                    
+                slider.set_values(low, high)
+                left_var.set(format_rel_val(low, is_reverse, seq_len, is_limit=(not is_reverse)))
+                right_var.set(format_rel_val(high, is_reverse, seq_len, is_limit=is_reverse))
+                
+                q_id = self.active_query_var.get()
+                if q_id:
+                    if not is_reverse:
+                        self.query_f_ranges[q_id] = (low, high)
+                    else:
+                        self.query_r_ranges[q_id] = (low, high)
+            except ValueError:
+                left_var.set(format_rel_val(slider.low_val, is_reverse, seq_len, is_limit=(not is_reverse)))
+                right_var.set(format_rel_val(slider.high_val, is_reverse, seq_len, is_limit=is_reverse))
+                
+        entry_left.bind("<FocusOut>", on_entry_change)
+        entry_left.bind("<Return>", on_entry_change)
+        entry_right.bind("<FocusOut>", on_entry_change)
+        entry_right.bind("<Return>", on_entry_change)
+        
+        return slider
+
+    def _update_range_sliders_bounds_and_defaults(self):
+        try:
+            if not self.blast_run_done:
+                flank_len = 0
+            else:
+                flank_len = int(self.flank_len_var.get())
+        except ValueError:
+            flank_len = 150
+            
+        q_id = self.active_query_var.get()
+        if not q_id:
+            return
+            
+        seq_len = self._get_current_query_len()
+        
+        self.f_slider.set_bounds(-flank_len, 0, seq_len)
+        self.r_slider.set_bounds(0, seq_len, seq_len + flank_len)
+        
+        if q_id in self.query_f_ranges:
+            f_low, f_high = self.query_f_ranges[q_id]
+            r_low, r_high = self.query_r_ranges[q_id]
+            f_low = max(-flank_len, min(seq_len, f_low))
+            f_high = max(-flank_len, min(seq_len, f_high))
+            if f_low > f_high: f_low = f_high
+            r_low = max(0, min(seq_len + flank_len, r_low))
+            r_high = max(0, min(seq_len + flank_len, r_high))
+            if r_low > r_high: r_low = r_high
+        else:
+            hsp = self.selected_hsps.get(q_id)
+            if hsp:
+                q_start = 1
+                q_end = seq_len
+                
+                f_low = -flank_len
+                f_high = q_start - 1
+                if f_high < f_low: f_high = f_low
+                
+                r_low = q_end
+                r_high = seq_len + flank_len
+                if r_high < r_low: r_high = r_low
+            else:
+                f_low = -flank_len
+                f_high = 0
+                
+                r_low = seq_len
+                r_high = seq_len + flank_len
+                
+            self.query_f_ranges[q_id] = (f_low, f_high)
+            self.query_r_ranges[q_id] = (r_low, r_high)
+            
+        self.f_slider.set_values(f_low, f_high)
+        self.r_slider.set_values(r_low, r_high)
+        
+        self.f_left_var.set(format_rel_val(f_low, False, seq_len, is_limit=True))
+        self.f_right_var.set(format_rel_val(f_high, False, seq_len, is_limit=False))
+        self.r_left_var.set(format_rel_val(r_low, True, seq_len, is_limit=False))
+        self.r_right_var.set(format_rel_val(r_high, True, seq_len, is_limit=True))
+
+    def _get_current_query_len(self):
+        q_id = self.active_query_var.get()
+        if not q_id:
+            return 100
+        hsp = self.selected_hsps.get(q_id)
+        if getattr(self, "blast_run_done", False) and hsp:
+            coords = extract_sbjct_range(hsp.get("alignment_text", ""))
+            if coords:
+                return abs(coords[1] - coords[0]) + 1
+        for q in self.parsed_queries:
+            if q["query_id"] == q_id:
+                return len(clean_dna_seq(self.main_app.current_query_seqs.get(q_id, ""))) or q.get("query_length", 100)
+        return 100
+
+    def _show_blast_params_view(self):
+        self.top_bar.pack_forget()
+        self.container_frm.pack_forget()
+        self.blast_param_frm.pack(fill="both", expand=True, padx=20, pady=20)
+        self.flank_entry.config(state="disabled")
+        self.blast_run_done = False
+        self._update_range_sliders_bounds_and_defaults()
+        
+    def _show_blast_results_view(self):
+        self.blast_param_frm.pack_forget()
+        self.top_bar.pack(fill="x", pady=5)
+        self.container_frm.pack(fill="both", expand=True)
+        self.flank_entry.config(state="normal")
+        self.blast_run_done = True
+
+    def _on_click_rerun_blast(self):
+        self._show_blast_params_view()
+
+    def _on_run_blast_for_design(self):
+        db_prefix = self.mapping_db_var.get().strip()
+        if not db_prefix:
+            messagebox.showerror(self.main_app.t("run_status_fail"), self.main_app.t("msg_select_db"))
+            return
+            
+        evalue = self.mapping_evalue_var.get().strip()
+        max_seqs = self.mapping_max_seqs_var.get().strip()
+        program = self.mapping_program_var.get().strip()
+        
+        if not self.main_app.current_query_seqs:
+            messagebox.showerror(self.main_app.t("run_status_fail"), "No query sequences available.")
+            return
+            
+        tmp_query_file = tempfile.NamedTemporaryFile(mode="w", suffix=".fasta", delete=False, encoding="utf-8")
+        for q_id, seq in self.main_app.current_query_seqs.items():
+            tmp_query_file.write(f">{q_id}\n{seq}\n")
+        tmp_query_file.close()
+        query_path = tmp_query_file.name
+        
+        self.btn_run_mapping_blast.config(state="disabled")
+        self.mapping_status_lbl.config(text="Running BLAST search to find loci...")
+        
+        def task():
+            success, output = run_blast_search(program, query_path, db_prefix, evalue=evalue,
+                                               max_target_seqs=max_seqs, matrix="BLOSUM62",
+                                               extra_args_str=None, short_seq_mode=True,
+                                               remote=False, proc_store=None)
+            try: os.remove(query_path)
+            except Exception: pass
+            
+            def done():
+                self.btn_run_mapping_blast.config(state="normal")
+                self.mapping_status_lbl.config(text="")
+                if not success:
+                    messagebox.showerror(self.main_app.t("run_status_fail"), f"BLAST failed:\n{output}")
+                    return
+                    
+                parsed = parse_blast_text(output)
+                if not parsed:
+                    messagebox.showerror(self.main_app.t("run_status_fail"), self.main_app.t("msg_not_found"))
+                    return
+                    
+                self.parsed_queries = parsed
+                self.selected_hsps = {}
+                self.gene_indices = {}
+                self.query_f_ranges = {}
+                self.query_r_ranges = {}
+                for q in self.parsed_queries:
+                    q_id = q["query_id"]
+                    self.gene_indices[q_id] = 0
+                    if not q.get("no_hits") and q.get("hits"):
+                        self.selected_hsps[q_id] = q["hits"][0]
+                    else:
+                        self.selected_hsps[q_id] = None
+                        
+                q_ids = [q["query_id"] for q in self.parsed_queries]
+                self.query_combo["values"] = q_ids
+                if q_ids:
+                    self.active_query_var.set(q_ids[0])
+                    
+                self._show_blast_results_view()
+                self._refresh_right_display()
+                self._update_range_sliders_bounds_and_defaults()
+                
+            self.after(0, done)
+            
+        threading.Thread(target=task, daemon=True).start()
+
+    def _build_ui(self):
+        paned = ttk.PanedWindow(self, orient="horizontal")
+        paned.pack(fill="both", expand=True, padx=5, pady=5)
+        
+        self.left_frm = ttk.LabelFrame(paned, text=self.main_app.t("primer_param_title"), padding=10)
+        paned.add(self.left_frm, weight=1)
+        
+        # Persist primer settings so repeated design runs start from the last used values. / 持久化引物参数，便于重复设计时沿用上次设置。
+        saved_params = {}
+        try:
+            config_data = load_all_config_data()
+            saved_params = config_data.get("primer_params", {})
+            if not isinstance(saved_params, dict):
+                saved_params = {}
+        except Exception as e:
+            logger.error(f"Failed to load saved primer design parameters: {e}")
+            
+        self.min_tm_var = tk.StringVar(value=saved_params.get("min_tm", "55.0"))
+        self.opt_tm_var = tk.StringVar(value=saved_params.get("opt_tm", "60.0"))
+        self.max_tm_var = tk.StringVar(value=saved_params.get("max_tm", "65.0"))
+        self.min_gc_var = tk.StringVar(value=saved_params.get("min_gc", "30.0"))
+        self.max_gc_var = tk.StringVar(value=saved_params.get("max_gc", "70.0"))
+        self.min_len_var = tk.StringVar(value=saved_params.get("min_len", "18"))
+        self.max_len_var = tk.StringVar(value=saved_params.get("max_len", "25"))
+        
+        saved_mode = saved_params.get("product_mode", "absolute")
+        if saved_mode == "relative":
+            default_min_p = "0"
+        else:
+            default_min_p = "150"
+            
+        self.min_product_var = tk.StringVar(value=saved_params.get("min_product_offset", default_min_p))
+        self.max_product_var = tk.StringVar(value=saved_params.get("max_product_offset", "300"))
+        self.flank_len_var = tk.StringVar(value=saved_params.get("flank_len", "150"))
+        self.max_dimer_var = tk.StringVar(value=saved_params.get("max_dimer", "4"))
+        self.max_tm_diff_var = tk.StringVar(value=saved_params.get("max_tm_diff", "2.0"))
+        self.enable_specificity_var = tk.BooleanVar(value=saved_params.get("enable_specificity", "1") != "0")
+        
+        row = 0
+        self._create_range_param_row(self.left_frm, "primer_param_tm_range", self.min_tm_var, self.max_tm_var, row)
+        row += 1
+        self._create_param_row(self.left_frm, "primer_param_opt_tm", self.opt_tm_var, row)
+        row += 1
+        self._create_range_param_row(self.left_frm, "primer_param_gc_range", self.min_gc_var, self.max_gc_var, row)
+        row += 1
+        self._create_range_param_row(self.left_frm, "primer_param_len_range", self.min_len_var, self.max_len_var, row)
+        row += 1
+        self._create_product_range_row(self.left_frm, "primer_product_range", self.min_product_var, self.max_product_var, row, saved_mode=saved_mode)
+        row += 1
+        self.flank_entry = self._create_param_row(self.left_frm, "primer_param_up_down_len", self.flank_len_var, row)
+        self.flank_entry.bind("<FocusOut>", lambda e: self._update_range_sliders_bounds_and_defaults())
+        self.flank_entry.bind("<Return>", lambda e: self._update_range_sliders_bounds_and_defaults())
+        row += 1
+        self._create_param_row(self.left_frm, "primer_param_max_dimer", self.max_dimer_var, row)
+        row += 1
+        self._create_param_row(self.left_frm, "primer_param_max_tm_diff", self.max_tm_diff_var, row)
+        row += 1
+        
+        # Design ranges are relative to the selected HSP length or the input sequence length. / 设计范围相对于所选 HSP 长度或输入序列长度。
+        self.f_left_var = tk.StringVar()
+        self.f_right_var = tk.StringVar()
+        self.f_slider = self._create_slider_range_row(
+            self.main_app.t("primer_f_range_label"),
+            self.f_left_var,
+            self.f_right_var,
+            is_reverse=False,
+            row=row
+        )
+        row += 1
+        
+        self.r_left_var = tk.StringVar()
+        self.r_right_var = tk.StringVar()
+        self.r_slider = self._create_slider_range_row(
+            self.main_app.t("primer_r_range_label"),
+            self.r_left_var,
+            self.r_right_var,
+            is_reverse=True,
+            row=row
+        )
+        row += 1
+        
+        self.chk_specificity = ttk.Checkbutton(
+            self.left_frm,
+            text=self.main_app.t("primer_enable_specificity"),
+            variable=self.enable_specificity_var,
+            command=self._update_specificity_controls_state,
+        )
+        self.chk_specificity.grid(row=row, column=0, columnspan=2, sticky="w", padx=5, pady=(15, 2))
+        row += 1
+
+        lbl_db = ttk.Label(self.left_frm, text=self.main_app.t("primer_spec_db_title"))
+        lbl_db.grid(row=row, column=0, sticky="w", padx=5, pady=(15, 5))
+        self.lbl_spec_db = lbl_db
+        
+        self.spec_db_var = tk.StringVar(value=getattr(self.main_app, "_current_db_prefix", ""))
+        self.db_combo = ttk.Combobox(self.left_frm, textvariable=self.spec_db_var, width=15)
+        hist_values = []
+        if hasattr(self.main_app, "db_history_combo"):
+            hist_values = self.main_app.db_history_combo["values"]
+        self.db_combo["values"] = hist_values
+        self.db_combo.grid(row=row, column=1, sticky="ew", padx=5, pady=(15, 5))
+        row += 1
+        
+        self.btn_browse_spec_db = ttk.Button(self.left_frm, text=self.main_app.t("primer_browse_db"), command=self._browse_db)
+        self.btn_browse_spec_db.grid(row=row, column=0, columnspan=2, sticky="e", padx=5, pady=5)
+        row += 1
+        
+        self.status_var = tk.StringVar(value="")
+        lbl_status = ttk.Label(self.left_frm, textvariable=self.status_var, foreground="blue", wrap=250)
+        lbl_status.grid(row=row, column=0, columnspan=2, sticky="ew", padx=5, pady=10)
+        row += 1
+        
+        self.btn_start = ttk.Button(
+            self.left_frm, 
+            text=self.main_app.t("primer_start_btn"), 
+            command=self._on_start_primer_design
+        )
+        self.btn_start.grid(row=row, column=0, columnspan=2, sticky="ew", padx=5, pady=10)
+        
+        self.right_frm = ttk.Frame(paned)
+        paned.add(self.right_frm, weight=3)
+        
+        # Optional locus-mapping BLAST panel. / 可选的位点定位 BLAST 面板。
+        self.blast_param_frm = ttk.LabelFrame(self.right_frm, text=self.main_app.t("primer_mapping_title"), padding=20)
+        
+        self.mapping_db_var = tk.StringVar(value=getattr(self.main_app, "_current_db_prefix", ""))
+        self.mapping_evalue_var = tk.StringVar(value="10")
+        self.mapping_max_seqs_var = tk.StringVar(value="100")
+        self.mapping_program_var = tk.StringVar(value="blastn")
+        
+        bp_row = 0
+        ttk.Label(self.blast_param_frm, text=self.main_app.t("primer_mapping_program")).grid(row=bp_row, column=0, sticky="w", padx=5, pady=5)
+        prog_combo = ttk.Combobox(self.blast_param_frm, textvariable=self.mapping_program_var, values=["blastn"], state="readonly", width=15)
+        prog_combo.grid(row=bp_row, column=1, sticky="w", padx=5, pady=5)
+        bp_row += 1
+        
+        ttk.Label(self.blast_param_frm, text=self.main_app.t("primer_mapping_db")).grid(row=bp_row, column=0, sticky="w", padx=5, pady=5)
+        db_frm = ttk.Frame(self.blast_param_frm)
+        db_frm.grid(row=bp_row, column=1, sticky="w", padx=5, pady=5)
+        
+        self.mapping_db_combo = ttk.Combobox(db_frm, textvariable=self.mapping_db_var, width=25)
+        self.mapping_db_combo["values"] = hist_values
+        self.mapping_db_combo.pack(side="left", fill="x", expand=True)
+        
+        def browse_mapping_db():
+            path = filedialog.askopenfilename(
+                title=self.main_app.t("run_browse_btn"),
+                filetypes=[("BLAST Index", "*.nin *.nsq *.nhr *.pin *.psq *.phr"), (self.main_app.t("res_col_query"), "*.*")],
+            )
+            if path:
+                prefix = format_path(os.path.splitext(path)[0])
+                self.mapping_db_var.set(prefix)
+                
+        btn_browse_m = ttk.Button(db_frm, text=self.main_app.t("primer_browse_db"), command=browse_mapping_db)
+        btn_browse_m.pack(side="left", padx=5)
+        bp_row += 1
+        
+        ttk.Label(self.blast_param_frm, text=self.main_app.t("primer_mapping_evalue")).grid(row=bp_row, column=0, sticky="w", padx=5, pady=5)
+        evalue_combo = ttk.Combobox(self.blast_param_frm, textvariable=self.mapping_evalue_var, values=["10", "1e-3", "1e-5", "1e-10"], width=15)
+        evalue_combo.grid(row=bp_row, column=1, sticky="w", padx=5, pady=5)
+        bp_row += 1
+        
+        ttk.Label(self.blast_param_frm, text=self.main_app.t("primer_mapping_max_seqs")).grid(row=bp_row, column=0, sticky="w", padx=5, pady=5)
+        max_seqs_entry = ttk.Entry(self.blast_param_frm, textvariable=self.mapping_max_seqs_var, width=17)
+        max_seqs_entry.grid(row=bp_row, column=1, sticky="w", padx=5, pady=5)
+        bp_row += 1
+        
+        self.btn_run_mapping_blast = ttk.Button(
+            self.blast_param_frm, 
+            text=self.main_app.t("primer_btn_start_blast"), 
+            command=self._on_run_blast_for_design
+        )
+        self.btn_run_mapping_blast.grid(row=bp_row, column=0, columnspan=2, sticky="ew", padx=5, pady=15)
+        bp_row += 1
+        
+        self.mapping_status_lbl = ttk.Label(self.blast_param_frm, text="", foreground="blue", font=("Arial", 10, "italic"))
+        self.mapping_status_lbl.grid(row=bp_row, column=0, columnspan=2, sticky="w", padx=5, pady=5)
+        
+        # Mapping result panel shown after locus BLAST completes. / 位点 BLAST 完成后显示的结果面板。
+        self.top_bar = ttk.Frame(self.right_frm)
+        
+        ttk.Label(self.top_bar, text=self.main_app.t("res_col_query").split(' / ')[0] + ": ").pack(side="left")
+        q_ids = [q["query_id"] for q in self.parsed_queries]
+        self.active_query_var = tk.StringVar()
+        self.query_combo = ttk.Combobox(self.top_bar, textvariable=self.active_query_var, values=q_ids, state="readonly")
+        self.query_combo.pack(side="left", padx=5)
+        self.query_combo.bind("<<ComboboxSelected>>", self._on_query_changed)
+        if q_ids:
+            self.query_combo.current(0)
+            
+        self.btn_rerun_blast = ttk.Button(
+            self.top_bar, 
+            text=self.main_app.t("primer_btn_rerun_blast"), 
+            command=self._on_click_rerun_blast
+        )
+        self.btn_rerun_blast.pack(side="right", padx=5)
+        
+        self.container_frm = ttk.Frame(self.right_frm)
+        
+        self.right_notebook = ttk.Notebook(self.container_frm)
+        self.right_notebook.pack(fill="both", expand=True)
+        
+        self.hit_list_frm = ttk.Frame(self.right_notebook)
+        self.graphic_frm = ttk.Frame(self.right_notebook)
+        self.align_frm = ttk.Frame(self.right_notebook)
+        
+        self.right_notebook.add(self.hit_list_frm, text=self.main_app.t("primer_tab_hit_list"))
+        self.right_notebook.add(self.graphic_frm, text=self.main_app.t("primer_tab_graphic"))
+        self.right_notebook.add(self.align_frm, text=self.main_app.t("primer_tab_align"))
+        
+        self.right_notebook.bind("<<NotebookTabChanged>>", self._on_dialog_tab_changed)
+        
+        cols = ("identity", "evalue", "score", "length")
+        self.tree = ttk.Treeview(self.hit_list_frm, columns=cols, show="tree headings")
+        self.tree.heading("#0", text=self.main_app.t("res_col_query"))
+        self.tree.heading("identity", text=self.main_app.t("res_col_ident"))
+        self.tree.heading("evalue", text=self.main_app.t("res_col_evalue"))
+        self.tree.heading("score", text=self.main_app.t("res_col_score"))
+        self.tree.heading("length", text=self.main_app.t("res_col_len"))
+        self.tree.column("#0", width=250, anchor="w")
+        self.tree.column("identity", width=120, anchor="center")
+        self.tree.column("evalue", width=100, anchor="center")
+        self.tree.column("score", width=80, anchor="center")
+        self.tree.column("length", width=80, anchor="center")
+        self.tree.pack(fill="both", expand=True)
+        self.tree.bind("<<TreeviewSelect>>", self._on_tree_select)
+        
+        self.tree.tag_configure("selected_hsp", foreground="green", font=("Arial", 9, "bold"))
+        
+        self.canvas = tk.Canvas(self.graphic_frm, bg="white", highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Button-1>", self._on_canvas_click)
+        
+        self.align_top = ttk.Frame(self.align_frm)
+        self.align_top.pack(fill="x", pady=2)
+        self.gene_lbl = ttk.Label(self.align_top, text="", font=("Arial", 10, "bold"))
+        self.gene_lbl.pack(side="left", padx=5)
+        self.btn_next_gene = ttk.Button(self.align_top, text=self.main_app.t("primer_btn_next_gene"), command=self._on_next_gene)
+        self.btn_next_gene.pack(side="right", padx=5)
+        
+        self.text = scrolledtext.ScrolledText(self.align_frm, bg="white", font=get_monospace_font())
+        self.text.pack(fill="both", expand=True)
+        self.text.tag_configure("header", font=("Courier", 10, "bold"), foreground="navy")
+        
+        self.current_view = "hit_list"
+        self.blast_run_done = False
+        self._update_specificity_controls_state()
+        self._show_blast_params_view()
+        self._update_range_sliders_bounds_and_defaults()
+
+    def _update_specificity_controls_state(self):
+        state = "normal" if self.enable_specificity_var.get() else "disabled"
+        if hasattr(self, "db_combo"):
+            self.db_combo.config(state=state)
+        if hasattr(self, "btn_browse_spec_db"):
+            self.btn_browse_spec_db.config(state=state)
+
+    def _browse_db(self):
+        path = filedialog.askopenfilename(
+            title=self.main_app.t("run_browse_btn"),
+            filetypes=[("BLAST Index", "*.nin *.nsq *.nhr *.pin *.psq *.phr"), (self.main_app.t("res_col_query"), "*.*")],
+        )
+        if not path: return
+        prefix, ext = os.path.splitext(path)
+        prefix = format_path(prefix)
+        self.spec_db_var.set(prefix)
+
+    def _on_query_changed(self, event):
+        self._refresh_right_display()
+        self._update_range_sliders_bounds_and_defaults()
+
+    def _on_dialog_tab_changed(self, event):
+        nb = event.widget
+        sel_idx = nb.index(nb.select())
+        if sel_idx == 0:
+            self.current_view = "hit_list"
+        elif sel_idx == 1:
+            self.current_view = "graphic"
+        elif sel_idx == 2:
+            self.current_view = "align"
+        self._refresh_right_display()
+
+    def _refresh_right_display(self):
+        if self.current_view == "hit_list":
+            self._update_hit_list()
+        elif self.current_view == "graphic":
+            self._update_graphic()
+        elif self.current_view == "align":
+            self._update_alignment()
+
+    def _on_tree_select(self, event):
+        sel = self.tree.selection()
+        if not sel: return
+        node = sel[0]
+        if hasattr(self, "tree_node_to_hsp") and node in self.tree_node_to_hsp:
+            hsp = self.tree_node_to_hsp[node]
+            q_id = self.active_query_var.get()
+            self.selected_hsps[q_id] = hsp
+            self._update_hit_list()
+            self._update_range_sliders_bounds_and_defaults()
+
+    def _on_canvas_click(self, event):
+        clicked_items = self.canvas.find_withtag("current")
+        if clicked_items:
+            item_id = clicked_items[0]
+            if hasattr(self, "canvas_item_to_hsp") and item_id in self.canvas_item_to_hsp:
+                hsp = self.canvas_item_to_hsp[item_id]
+                q_id = self.active_query_var.get()
+                self.selected_hsps[q_id] = hsp
+                self._update_graphic()
+                self._update_range_sliders_bounds_and_defaults()
+
+    def _set_target_hsp(self, hsp):
+        q_id = self.active_query_var.get()
+        self.selected_hsps[q_id] = hsp
+        self._update_alignment()
+        self._update_range_sliders_bounds_and_defaults()
+
+    def _on_next_gene(self):
+        q_id = self.active_query_var.get()
+        if not q_id: return
+        q = [q for q in self.parsed_queries if q["query_id"] == q_id][0]
+        hits = q.get("hits", [])
+        unique_genes = list(dict.fromkeys(h["subject_id"] for h in hits))
+        if not unique_genes: return
+        
+        g_idx = self.gene_indices.get(q_id, 0)
+        self.gene_indices[q_id] = (g_idx + 1) % len(unique_genes)
+        self._update_alignment()
+
+    def _update_hit_list(self):
+        self.tree.delete(*self.tree.get_children())
+        self.tree_node_to_hsp = {}
+        
+        q_id = self.active_query_var.get()
+        if not q_id: return
+        
+        q = [q for q in self.parsed_queries if q["query_id"] == q_id][0]
+        if q.get("no_hits") or not q.get("hits"):
+            self.tree.insert("", "end", text=f"({self.main_app.t('msg_not_found')})")
+            return
+            
+        from collections import defaultdict
+        grouped = defaultdict(list)
+        for hit in q["hits"]:
+            grouped[hit["subject_id"]].append(hit)
+            
+        selected_hsp = self.selected_hsps.get(q_id)
+        
+        for sub_id, hits_list in grouped.items():
+            gene_node = self.tree.insert("", "end", text=sub_id, open=True)
+            for hsp in hits_list:
+                hsp_idx = hsp.get("hsp_index", 1)
+                text = f"HSP {hsp_idx}"
+                tags = []
+                
+                if selected_hsp == hsp:
+                    text += f" {self.main_app.t('primer_btn_selected_target')}"
+                    tags.append("selected_hsp")
+                    
+                hsp_node = self.tree.insert(
+                    gene_node, "end",
+                    text=text,
+                    values=(hsp["identity"], hsp["evalue"], hsp["score_bits"], hsp["length"]),
+                    tags=tags
+                )
+                self.tree_node_to_hsp[hsp_node] = hsp
+
+    def _update_graphic(self):
+        self.canvas.delete("all")
+        self.canvas_item_to_hsp = {}
+        
+        q_id = self.active_query_var.get()
+        if not q_id: return
+        
+        q = [q for q in self.parsed_queries if q["query_id"] == q_id][0]
+        if q.get("no_hits") or not q.get("hits"):
+            return
+            
+        q_len = q.get("query_length", 100)
+        if q_len <= 0: q_len = 100
+        
+        self.update_idletasks()
+        width = self.canvas.winfo_width() - 40
+        if width < 100: width = 600
+        
+        margin_x, margin_y = 20, 30
+        
+        self.canvas.create_text(margin_x, 10, text=f"Query Sequence (Length: {q_len})", anchor="w", font=("Arial", 9, "bold"))
+        self.canvas.create_rectangle(margin_x, margin_y, margin_x + width, margin_y + 8, fill="lightgray", outline="gray")
+        
+        steps = 5
+        for i in range(steps + 1):
+            x = margin_x + (i * width / steps)
+            self.canvas.create_line(x, margin_y + 8, x, margin_y + 13)
+            self.canvas.create_text(x, margin_y + 23, text=str(int(i * q_len / steps)), font=("Arial", 8))
+            
+        y_offset, bar_height, spacing = 60, 15, 25
+        selected_hsp = self.selected_hsps.get(q_id)
+        
+        from collections import defaultdict
+        grouped = defaultdict(list)
+        for hit in q["hits"]:
+            grouped[hit["subject_id"]].append(hit)
+            
+        current_y_idx = 0
+        for sub_id, hits_list in grouped.items():
+            sorted_hits = sorted(hits_list, key=lambda h: h.get("q_start", 0))
+            tracks = []
+            
+            for hsp in sorted_hits:
+                s, e = hsp.get("q_start", 0), hsp.get("q_end", 0)
+                if s == 0 and e == 0: continue
+                placed = False
+                for track in tracks:
+                    if track[-1].get("q_end", 0) < s:
+                          track.append(hsp)
+                          placed = True
+                          break
+                if not placed:
+                    tracks.append([hsp])
+                    
+            if not tracks:
+                continue
+                
+            num_tracks = len(tracks)
+            label_y = y_offset + (current_y_idx + (num_tracks - 1) / 2) * spacing
+            self.canvas.create_text(margin_x, label_y + bar_height/2, text=sub_id, anchor="e", font=("Arial", 8))
+            
+            for t_idx, track in enumerate(tracks):
+                y = y_offset + (current_y_idx + t_idx) * spacing
+                for hsp in track:
+                    s, e = hsp["q_start"], hsp["q_end"]
+                    x_start = margin_x + (s / q_len * width)
+                    x_end = margin_x + (e / q_len * width)
+                    
+                    is_selected = (selected_hsp == hsp)
+                    color = "#457b9d"
+                    outline_color = "#e63946" if is_selected else "gray"
+                    thickness = 2 if is_selected else 1
+                    
+                    rect_id = self.canvas.create_rectangle(x_start, y, x_end, y + bar_height, fill=color, outline=outline_color, width=thickness)
+                    self.canvas_item_to_hsp[rect_id] = hsp
+                    
+                    if is_selected:
+                        self.canvas.create_text((x_start + x_end)/2, y - 5, text="Target", fill="#e63946", font=("Arial", 8, "bold"))
+                        
+            current_y_idx += num_tracks
+            
+        total_h = y_offset + current_y_idx * spacing + 50
+        self.canvas.config(scrollregion=(0, 0, width + 100, total_h))
+
+    def _update_alignment(self):
+        self.text.config(state="normal")
+        self.text.delete("1.0", "end")
+        
+        q_id = self.active_query_var.get()
+        if not q_id: return
+        
+        q = [q for q in self.parsed_queries if q["query_id"] == q_id][0]
+        if q.get("no_hits") or not q.get("hits"):
+            self.gene_lbl.config(text="No Matches")
+            self.text.insert("end", f"({self.main_app.t('msg_not_found')})")
+            self.text.config(state="disabled")
+            return
+            
+        hits = q["hits"]
+        unique_genes = list(dict.fromkeys(h["subject_id"] for h in hits))
+        
+        g_idx = self.gene_indices.get(q_id, 0)
+        if g_idx >= len(unique_genes):
+            g_idx = 0
+            self.gene_indices[q_id] = 0
+            
+        active_gene = unique_genes[g_idx]
+        self.gene_lbl.config(text=f"Gene {g_idx+1}/{len(unique_genes)}: {active_gene}")
+        
+        gene_hsps = [h for h in hits if h["subject_id"] == active_gene]
+        selected_hsp = self.selected_hsps.get(q_id)
+        
+        for idx, hsp in enumerate(gene_hsps):
+            hsp_idx = hsp.get("hsp_index", 1)
+            is_selected = (selected_hsp == hsp)
+            
+            self.text.insert("end", f"=== HSP {hsp_idx} Alignment (Score: {hsp['score_bits']} bits, Ident: {hsp['identity']}) ===   ", "header")
+            
+            btn_text = self.main_app.t("primer_btn_selected_target") if is_selected else self.main_app.t("primer_btn_set_target")
+            btn = ttk.Button(self.text, text=btn_text, width=12, command=lambda h=hsp: self._set_target_hsp(h))
+            if is_selected:
+                btn.config(state="disabled")
+            self.text.window_create("end", window=btn)
+            
+            self.text.insert("end", "\n\n")
+            self.text.insert("end", hsp["alignment_text"] + "\n\n")
+            
+        self.text.config(state="disabled")
+
+    def _on_start_primer_design(self):
+        try:
+            min_tm = float(self.min_tm_var.get())
+            opt_tm = float(self.opt_tm_var.get())
+            max_tm = float(self.max_tm_var.get())
+            min_gc = float(self.min_gc_var.get())
+            max_gc = float(self.max_gc_var.get())
+            min_len = int(self.min_len_var.get())
+            max_len = int(self.max_len_var.get())
+            min_product_offset = int(self.min_product_var.get())
+            max_product_offset = int(self.max_product_var.get())
+            flank_len = int(self.flank_len_var.get())
+            max_dimer = int(self.max_dimer_var.get())
+            max_tm_diff = float(self.max_tm_diff_var.get())
+        except ValueError:
+            messagebox.showerror(self.main_app.t("run_status_fail"), "Please enter valid numeric parameters.")
+            return
+            
+        run_specificity = self.enable_specificity_var.get()
+        spec_db = self.spec_db_var.get().strip()
+        if run_specificity and not spec_db:
+            messagebox.showerror(self.main_app.t("run_status_fail"), self.main_app.t("msg_run_no_db"))
+            return
+            
+        self.btn_start.config(state="disabled")
+        self.status_var.set(self.main_app.t("primer_design_running" if run_specificity else "primer_design_only_running"))
+        
+        db_prefix = self.mapping_db_var.get().strip() if hasattr(self, "mapping_db_var") else ""
+        if not db_prefix:
+            db_prefix = getattr(self.main_app, "_current_db_prefix", "")
+        
+        product_mode = self.product_mode_combo.get()
+        is_relative = (product_mode == self.main_app.t("primer_product_mode_rel"))
+        
+        try:
+            config_data = load_all_config_data()
+            if "primer_params" not in config_data or not isinstance(config_data["primer_params"], dict):
+                config_data["primer_params"] = {}
+                
+            config_data["primer_params"].update({
+                "min_tm": str(min_tm),
+                "opt_tm": str(opt_tm),
+                "max_tm": str(max_tm),
+                "min_gc": str(min_gc),
+                "max_gc": str(max_gc),
+                "min_len": str(min_len),
+                "max_len": str(max_len),
+                "min_product_offset": str(min_product_offset),
+                "max_product_offset": str(max_product_offset),
+                "flank_len": str(flank_len),
+                "max_dimer": str(max_dimer),
+                "max_tm_diff": str(max_tm_diff),
+                "enable_specificity": "1" if run_specificity else "0",
+                "product_mode": "relative" if is_relative else "absolute",
+            })
+            save_all_config_data(config_data)
+        except Exception as e:
+            logger.error(f"Failed to save primer design parameters: {e}")
+        
+        def run_design_thread():
+            try:
+                designed_data = []
+                for q_idx, q in enumerate(self.parsed_queries):
+                    q_id = q["query_id"]
+                    hsp = self.selected_hsps.get(q_id)
+                    query_seq = self.main_app.current_query_seqs.get(q_id, "")
+                    if hsp:
+                        subject_id = hsp["subject_id"]
+                        coords = extract_sbjct_range(hsp["alignment_text"])
+                        if not coords:
+                            continue
+                        sbjct_start, sbjct_end = coords
+                        sbjct_min = min(sbjct_start, sbjct_end)
+                        sbjct_max = max(sbjct_start, sbjct_end)
+                        hsp_len = sbjct_max - sbjct_min + 1
+                        q_start_pos = hsp.get("q_start", 1)
+                        q_end_pos = hsp.get("q_end", q.get("query_length", len(query_seq)))
+                        try:
+                            context = prepare_primer_template_context(
+                                db_prefix, subject_id, sbjct_start, sbjct_end,
+                                query_seq, q_start_pos, q_end_pos, flank_len,
+                            )
+                        except Exception as err:
+                            logger.error(f"Error preparing primer template sequences: {err}", exc_info=True)
+                            continue
+                    else:
+                        subject_id = q_id
+                        context = prepare_sequence_primer_context(q_id, query_seq)
+                        if not context:
+                            continue
+                        hsp_len = context["query_length"]
+                        sbjct_min, sbjct_max = 1, hsp_len
+                        sbjct_start, sbjct_end = 1, hsp_len
+
+                    if is_relative:
+                        min_product = max(10, hsp_len + min_product_offset)
+                        max_product = max(min_product, hsp_len + max_product_offset)
+                    else:
+                        min_product = min_product_offset
+                        max_product = max(min_product, max_product_offset)
+                    if not context:
+                        continue
+
+                    template_seq = context["template_seq"]
+                    target_start = context["target_start"]
+                    target_end = context["target_end"]
+                    all_segments = context["all_segments"]
+                    start_extract = context["start_extract"]
+                    end_extract = context["end_extract"]
+                    q_start_pos = context["q_start_pos"]
+                    q_end_pos = context["q_end_pos"]
+                    query_length = context["query_length"]
+     
+                    if not template_seq:
+                        continue
+                        
+                    f_range_low, f_range_high = self.query_f_ranges.get(q_id, (-flank_len, q_start_pos - 1))
+                    r_range_low, r_range_high = self.query_r_ranges.get(q_id, (q_end_pos, query_length + flank_len))
+                    
+                    f_start_template = map_query_rel_to_template(f_range_low, q_start_pos, query_length, target_start, len(template_seq))
+                    f_end_template = map_query_rel_to_template(f_range_high, q_start_pos, query_length, target_start, len(template_seq))
+                    r_start_template = map_query_rel_to_template(r_range_low, q_start_pos, query_length, target_start, len(template_seq))
+                    r_end_template = map_query_rel_to_template(r_range_high, q_start_pos, query_length, target_start, len(template_seq))
+                    
+                    design_stats = {}
+                    pairs = design_primers(template_seq, target_start, target_end,
+                                           min_tm=min_tm, opt_tm=opt_tm, max_tm=max_tm,
+                                           min_gc=min_gc, max_gc=max_gc,
+                                           min_len=min_len, max_len=max_len,
+                                           min_product=min_product, max_product=max_product,
+                                           max_dimer=max_dimer,
+                                           f_range=(f_start_template, f_end_template),
+                                           r_range=(r_start_template, r_end_template),
+                                           max_tm_diff=max_tm_diff,
+                                           max_pairs=PRIMER_SPECIFICITY_PAIR_LIMIT,
+                                           max_seconds=PRIMER_DESIGN_QUERY_TIME_LIMIT_SEC,
+                                           stats=design_stats)
+                                           
+                    filtered_pairs = pairs
+                    
+                    for p in filtered_pairs:
+                        sub_F_start, f_start_abs = map_template_index_to_absolute(p["F_start"], all_segments)
+                        sub_F_end, f_end_abs = map_template_index_to_absolute(p["F_end"] - 1, all_segments)
+                        sub_R_start, r_start_abs = map_template_index_to_absolute(p["R_start"], all_segments)
+                        sub_R_end, r_end_abs = map_template_index_to_absolute(p["R_end"] - 1, all_segments)
+                        
+                        p["F_start_abs"] = format_absolute_coord(sub_F_start, f_start_abs, subject_id)
+                        p["F_end_abs"] = format_absolute_coord(sub_F_end, f_end_abs, subject_id)
+                        p["R_start_abs"] = format_absolute_coord(sub_R_start, r_start_abs, subject_id)
+                        p["R_end_abs"] = format_absolute_coord(sub_R_end, r_end_abs, subject_id)
+                        
+                    designed_data.append({
+                        "query_idx": q_idx,
+                        "query_id": q_id,
+                        "query_seq": self.main_app.current_query_seqs.get(q_id, ""),
+                        "target_subject_id": subject_id,
+                        "start_extract": start_extract,
+                        "end_extract": end_extract,
+                        "target_start_abs": sbjct_min,
+                        "target_end_abs": sbjct_max,
+                        "strand": "+" if sbjct_start <= sbjct_end else "-",
+                        "template_len": len(template_seq),
+                        "target_start_rel": target_start,
+                        "target_end_rel": target_end,
+                        "design_stats": design_stats,
+                        "all_segments": [
+                            {
+                                "subject_id": seg["subject_id"],
+                                "start_coord": seg["start_coord"],
+                                "end_coord": seg["end_coord"],
+                                "strand": seg["strand"],
+                                "length": seg["length"]
+                            } for seg in all_segments
+                        ],
+                        "pairs": filtered_pairs
+                    })
+                    
+                primers_to_check = []
+                for item in designed_data:
+                    q_idx_val = item["query_idx"]
+                    for p_idx, pair in enumerate(item["pairs"]):
+                        primers_to_check.append((f"Q_{q_idx_val}_P_{p_idx}_F", pair["F_seq"]))
+                        primers_to_check.append((f"Q_{q_idx_val}_P_{p_idx}_R", pair["R_seq"]))
+                        
+                if not primers_to_check:
+                    self.after(0, lambda: self._on_design_complete(designed_data, None))
+                    return
+
+                if not run_specificity:
+                    self.after(0, lambda: self._on_design_complete(designed_data, None))
+                    return
+
+                self.after(0, lambda: self.status_var.set(self.main_app.t("primer_design_running")))
+                    
+                tmp_fasta = tempfile.NamedTemporaryFile(mode="w", suffix=".fasta", delete=False, encoding="utf-8")
+                for name, seq in primers_to_check:
+                    tmp_fasta.write(f">{name}\n{seq}\n")
+                tmp_fasta.close()
+                
+                success, output = run_blast_search("blastn", tmp_fasta.name, spec_db, evalue="1000",
+                                                   max_target_seqs="250", matrix="BLOSUM62",
+                                                   extra_args_str=None, short_seq_mode=True,
+                                                   remote=False, proc_store=None)
+                try: os.remove(tmp_fasta.name)
+                except Exception: pass
+                
+                self.after(0, lambda: self.after(0, lambda: self._on_design_complete(designed_data, output if success else None)))
+            except Exception as e:
+                def handle_err(err_msg):
+                    self.btn_start.config(state="normal")
+                    self.status_var.set(f"Error: {err_msg}")
+                    messagebox.showerror(self.main_app.t("run_status_fail"), f"Primer design failed:\n{err_msg}")
+                self.after(0, lambda: handle_err(str(e)))
+                
+        threading.Thread(target=run_design_thread, daemon=True).start()
+
+    def _on_design_complete(self, designed_data, blast_output):
+        has_primers = any(len(item.get("pairs", [])) > 0 for item in designed_data)
+        if not has_primers:
+            timed_out = any(item.get("design_stats", {}).get("timed_out") for item in designed_data)
+            def handle_no_primers():
+                self.btn_start.config(state="normal")
+                self.status_var.set("Primer design timed out." if timed_out else "No primers designed.")
+                messagebox.showwarning(
+                    self.main_app.t("primer_design_timeout_title" if timed_out else "primer_design_failed_title"),
+                    self.main_app.t("primer_design_timeout_msg" if timed_out else "primer_design_failed_msg")
+                )
+            self.after(0, handle_no_primers)
+            return
+            
+        for item in designed_data:
+            for pair in item.get("pairs", []):
+                pair.setdefault("F_hits", [])
+                pair.setdefault("R_hits", [])
+                pair.setdefault("off_target_sites", 0)
+                pair.setdefault("off_targets", [])
+
+        if blast_output:
+            parsed_spec = parse_blast_text(blast_output)
+            spec_map = {}
+            if parsed_spec:
+                for q in parsed_spec:
+                    spec_map[q["query_id"]] = q.get("hits", [])
+                    
+            for item in designed_data:
+                q_idx_val = item["query_idx"]
+                target_sub = item["target_subject_id"]
+                t_start = item["target_start_abs"]
+                t_end = item["target_end_abs"]
+                
+                valid_pairs = []
+                for p_idx, pair in enumerate(item["pairs"]):
+                    f_name = f"Q_{q_idx_val}_P_{p_idx}_F"
+                    r_name = f"Q_{q_idx_val}_P_{p_idx}_R"
+                    
+                    f_hits = spec_map.get(f_name, [])
+                    r_hits = spec_map.get(r_name, [])
+                    
+                    pair["F_hits"] = f_hits
+                    pair["R_hits"] = r_hits
+                    
+                    products = count_off_target_amplifications(p_idx, f_hits, r_hits, target_sub, t_start, t_end)
+                    off_targets = [p for p in products if not p["is_target"]]
+                    
+                    pair["off_target_sites"] = len(off_targets)
+                    pair["off_targets"] = off_targets
+                    
+                    valid_pairs.append(pair)
+                    
+                valid_pairs.sort(key=lambda p: (p["off_target_sites"], p["score"]))
+                item["pairs"] = valid_pairs
+                
+        self.main_app.is_primer_design_project = True
+        self.main_app.primer_design_results = designed_data
+        self.main_app.last_raw_output = blast_output or "No primer specificity BLAST performed."
+        self.main_app._populate_results()
+        self.main_app.notebook.select(self.main_app.tab_result)
+        self.main_app.right_notebook.select(self.main_app.summary_tab)
+        self.main_app._set_raw_text_content(blast_output or "No specificity check BLAST results.")
+        
+        self.destroy()
+
+
+
 def get_install_help_text(lang):
     if lang == "zh":
         return """如何安装 NCBI BLAST+\n=======================\nWindows：\n  1. 打开 https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/\n  2. 下载并安装 ncbi-blast-2.xx.x+-x64-win64.exe\n  3. 将安装目录下的 bin 文件夹加入系统环境变量 PATH\nmacOS：\n  brew install blast\nLinux (Ubuntu/Debian)：\n  sudo apt-get update && sudo apt-get install ncbi-blast+\n"""
@@ -3567,7 +6588,7 @@ def get_install_help_text(lang):
 # =========================================================
 
 def main():
-    # Configure lightweight argument parser for log level and other overrides
+    # Keep CLI options small because most workflow settings live in the GUI. / CLI 选项保持精简，大多数流程设置由 GUI 管理。
     parser = argparse.ArgumentParser(description="Local BLAST GUI High-throughput Reborn Utility")
     parser.add_argument('--loglevel', default=None, choices=['DEBUG', 'INFO', 'WARNING', 'ERROR'],
                         help="Initial filtering threshold for the standard English logging engine.")
@@ -3586,12 +6607,12 @@ def main():
 
     config = load_config()
     
-    # Prioritize CLI parameter; fallback to config.json; default to 'INFO'
+    # CLI overrides config, and config falls back to INFO. / CLI 优先于配置文件，配置缺省时使用 INFO。
     config_level = config.get("loglevel", "INFO")
     level_name = args.loglevel if args.loglevel is not None else config_level
     numeric_level = getattr(logging, level_name.upper(), logging.INFO)
     
-    # Prioritize --logfile command-line parameter; fallback to config.json
+    # CLI logfile path overrides persisted logfile configuration. / CLI 日志文件路径优先于持久化配置。
     logfile_path = args.logfile if args.logfile is not None else config.get("logfile", "")
     setup_file_logger(logfile_path)
     

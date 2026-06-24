@@ -2,78 +2,106 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
-LocalBLAST-GUI 是一个专为简化本地序列比对和引物特异性评估而设计的桌面端图形界面应用程序。它将 NCBI BLAST+ 命令行工具集成于直观的图形化界面中，帮助研究人员轻松构建自定义本地序列数据库、运行快速比对并进行可视化结果分析。
+LocalBLAST-GUI 是一个用于本地序列比对、BLAST 结果可视化查看和引物设计的桌面应用。它将 NCBI BLAST+ 工具封装到 Tkinter 图形界面中，适合在本地检索私有基因组、转录组、scaffold 或自定义 FASTA 集合，无需将数据上传到公共服务器。
 
 ---
 
-## 实际应用与核心功能目的
+## 主要功能
 
-### 1. 构建与管理本地数据库
-*   **自定义序列建库**：支持直接从您的 FASTA 序列文件（核酸或蛋白）快速构建本地 BLAST 数据库。非常适合在本地分析私有基因组、特定区域或自定义转录组，无需将敏感数据上传至公共服务器。
-*   **持久化项目管理**：自动在项目目录下组织和保存您的本地数据库，方便您随时对自定义数据库重新运行检索。
+### 1. 构建和管理本地数据库
 
-### 2. 引物特异性与可用性评估（短序列/引物模式）
-*   **物理指标预测**：输入引物或短序列时，自动计算 GC 含量、退火熔解温度 (Tm)、3' 端 GC 夹子强度及自互补二聚体形成风险。
-*   **全基因组特异性校验**：结合 BLAST 比对结果与物理参数，全面评估非特异性扩增风险。分析精确到 HSP（比对匹配片段）级别，指出其在染色体或 Scaffold 上的具体错配位置，从而精准判断引物是否可用。
+- **自定义 BLAST 数据库**：支持从一个或多个 FASTA 文件直接构建核酸或蛋白数据库。
+- **项目内存储**：程序创建的数据库默认保存到项目的 `local_blast_dbs` 目录，并避免纳入 git。
+- **历史记录管理**：可在界面中重新选择最近使用的数据库，也可以删除程序创建的数据库历史记录。
 
-### 3. 直观的可视化与比对分析
-*   **交互式彩色匹配图**：将高分匹配片段（HSP）渲染为彩色直观条带，支持使用 Ctrl + 鼠标滚轮在 20% 到 1000% 之间动态缩放和多向滚动，轻松查看密集比对。
-*   **多层级对齐详情聚合**：支持在不同尺度下查看比对细节。点击序列根节点可查看该序列在全基因组的所有匹配细节；点击基因/染色体节点可查看该靶标上的所有对齐结果；点击 HSP 节点可查看具体的碱基对齐。
-*   **导入外部原始结果**：支持直接载入外部运行产生的原始双对比对 BLAST 报告（`-outfmt 0` 格式），在界面中即时重建对应的图形分布、对齐详情及特异性报告。
+### 2. 运行本地 BLAST 并查看结果
 
----
+- **自动选择程序**：可根据 query 类型和数据库类型自动选择合适的 BLAST 程序，也支持手动指定。
+- **名称型 query 检索**：FASTA 标题可直接引用数据库条目，并支持可选的 `range=start-end` 和 `database=basename` 参数。
+- **交互式结果树**：按 query、subject 和 HSP 分层展示结果，并支持排序。
+- **图形化摘要**：以带坐标的条带展示 HSP，支持缩放、滚动和联动选择。
+- **导入原始结果**：可载入标准 pairwise BLAST 报告（`-outfmt 0`）并直接可视化，无需重新运行 BLAST。
 
-## NCBI BLAST+ 安装指南
+### 3. 引物分析和设计
 
-运行本程序之前，请确保您的计算机上已安装了 NCBI BLAST+ 命令行工具套件，并已将其添加至系统环境变量中。
-
-### 1. Windows 系统安装
-1.  **下载安装包**：
-    *   访问 NCBI BLAST+ 官方 FTP 服务器：[NCBI LATEST Executables](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/)
-    *   下载对应的 Windows 安装程序（例如 `ncbi-blast-2.16.0+-x64-win64.exe`）。
-2.  **运行安装程序**：
-    *   按照向导完成安装。默认安装路径通常为 `C:\Program Files\NCBI\blast-2.16.0+`。
-3.  **配置系统环境变量 (PATH)**：
-    *   在开始菜单中搜索并打开 **编辑系统环境变量**。
-    *   在弹出的系统属性窗口中，点击底部的 **环境变量...** 按钮。
-    *   在系统变量列表中，找到并选中 **Path** 变量，点击 **编辑...**。
-    *   点击 **新建**，并输入您的 BLAST 安装目录下的 `bin` 目录路径（例如 `C:\Program Files\NCBI\blast-2.16.0+\bin`）。
-    *   点击 **确定** 保存修改并关闭所有对话框。
-4.  **验证安装**：
-    *   打开一个新的命令提示符（cmd）窗口，输入 `blastn -version`，能正常输出版本号即安装成功。
-
-### 2. macOS 系统安装
-*   **使用 Homebrew（推荐）**：
-    ```bash
-    brew install blast
-    ```
-*   **安装 DMG 包**：
-    *   从 NCBI BLAST+ FTP 服务器下载 macOS 专用的 `.dmg` 并运行 pkg 完成安装。
-*   **验证安装**：
-    *   在终端中运行 `blastn -version`。
-
-### 3. Linux 系统安装
-*   **Debian / Ubuntu**：
-    ```bash
-    sudo apt-get update && sudo apt-get install ncbi-blast+
-    ```
-*   **Fedora / CentOS**：
-    ```bash
-    sudo dnf install ncbi-blast+
-    ```
-*   **验证安装**：
-    *   在终端中运行 `blastn -version`。
+- **引物指标报告**：短序列 / 引物模式会计算 GC 含量、Tm、3' 端 GC 夹子、自互补二聚体风险和基于 BLAST 的特异性信号。
+- **基于所选 HSP 设计引物**：可先运行可选的位点定位 BLAST；定位后，设计模板严格限制为所选 HSP 加同一 subject 内指定长度的侧翼，不会跨染色体、scaffold 或相邻数据库条目拼接。
+- **无需定位也可设计**：如果不运行位点定位 BLAST，也可以直接在输入 query 序列内部设计引物。
+- **可选特异性验证**：特异性 BLAST 默认开启；如果只需要物理候选引物，可在引物设计窗口中取消勾选。
+- **多样化候选选择**：引物设计算法同时考虑质量、坐标分布和产物长度分布，减少近似重复的引物对。
 
 ---
 
-## 运行方式
+## NCBI BLAST+ 安装
 
-使用 Python 3.7+ 运行此图形界面程序：
+本程序要求 NCBI BLAST+ 已安装，并且可从系统 `PATH` 中调用。
+
+### Windows
+
+1. 从 [NCBI BLAST+ latest executables](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/) 下载 Windows 安装包。
+2. 安装 BLAST+。默认路径通常类似 `C:\Program Files\NCBI\blast-2.xx.x+\bin`。
+3. 将 `bin` 目录加入系统 `PATH`。
+4. 打开新的命令提示符并验证：
+
+```bash
+blastn -version
+```
+
+### macOS
+
+使用 Homebrew 安装：
+
+```bash
+brew install blast
+```
+
+然后验证：
+
+```bash
+blastn -version
+```
+
+### Linux
+
+Debian / Ubuntu：
+
+```bash
+sudo apt-get update && sudo apt-get install ncbi-blast+
+```
+
+Fedora：
+
+```bash
+sudo dnf install ncbi-blast+
+```
+
+然后验证：
+
+```bash
+blastn -version
+```
+
+---
+
+## 运行程序
+
+使用 Python 3.7+：
 
 ```bash
 python3 localblast-gui.py
 ```
 
-可选的启动参数：
-*   `--loglevel <LEVEL>`：指定控制台的日志过滤等级（如 `DEBUG`, `INFO`）。
-*   `--config <path>`：指定自定义的配置文件路径。
+可选参数：
+
+- `--loglevel <LEVEL>`：设置初始日志等级，例如 `DEBUG`、`INFO`、`WARNING` 或 `ERROR`。
+- `--logfile <path>`：将日志写入指定文件。
+- `--config <path>`：使用自定义配置文件，而不是默认的 `local_blast_dbs/config.json`。
+
+---
+
+## 引物设计说明
+
+- 侧翼长度表示所选 HSP 在同一 subject 序列上的上游和下游碱基数。
+- 如果所选 HSP 靠近 subject 边界，实际提取到的侧翼可能短于设置值。
+- 相对产物长度模式在完成位点定位后使用所选 HSP 长度；未运行位点定位时使用输入序列长度。
+- 大型数据库上的特异性验证可能耗时较长；如果只需要候选引物列表，可以关闭该选项。

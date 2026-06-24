@@ -2,78 +2,106 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
-LocalBLAST-GUI is a desktop graphical user interface application designed to simplify local sequence alignment and primer evaluation. By wrapping the NCBI BLAST+ command-line tools into an intuitive interface, it allows researchers to easily build custom local sequence databases, run alignments, and analyze results visually.
+LocalBLAST-GUI is a desktop application for local sequence alignment, visual BLAST result review, and primer design. It wraps NCBI BLAST+ tools in a Tkinter interface so private genomes, transcriptomes, scaffolds, and custom FASTA collections can be searched locally without uploading data to public services.
 
 ---
 
-## Practical Applications & Key Goals
+## Main Features
 
-### 1. Build & Manage Local Databases
-*   **Custom BLAST Databases**: Easily build local nucleotide or protein databases from your own FASTA sequence files. Perfect for analyzing proprietary genomes, specific genomic regions, or custom transcriptomes locally without uploading data to public servers.
-*   **Persistent & Organized Storage**: Automatically manages your local databases in a project-specific directory, making it easy to rerun queries against your databases at any time.
+### 1. Build and Manage Local Databases
 
-### 2. Primer Specification & Usability Evaluation (Short Sequence Mode)
-*   **Physical Property Estimation**: When analyzing short sequences/primers, the tool automatically calculates key design metrics: GC content, Tm melting temperature, 3' end GC clamp, and self-dimerization risk.
-*   **Genome-Wide Specificity Validation**: Integrates BLAST alignment results with physical properties to assess off-target binding risks. It flags potential off-targets at the HSP (alignment match) level, pinpointing exact chromosomal/scaffold locations to ensure primer specificity.
+- **Custom BLAST databases**: Build nucleotide or protein databases directly from one or more FASTA files.
+- **Project-local storage**: Databases created by the app are stored under the project `local_blast_dbs` directory by default and are kept out of git.
+- **History management**: Recently used databases can be selected again from the GUI, and app-created database records can be removed from the history.
 
-### 3. Visual Exploration of Alignment Results
-*   **Interactive Visual Map**: High-scoring Segment Pairs (HSPs) are rendered as color-coded interactive bars. Easily zoom in on dense regions using Ctrl + mouse scroll wheel, or pan to examine specific binding coordinates.
-*   **Aggregated Alignment View**: Review alignments at multiple scales. Click a query sequence to see all matches across the genome, click a target gene to view all alignments under that gene, or inspect a single HSP.
-*   **Raw Output Visualization**: Import standard pairwise BLAST output files (`-outfmt 0` format) from external runs to visualize their alignments, segment matches, and specificity report directly in the GUI.
+### 2. Run Local BLAST and Review Results
 
----
+- **Automatic program selection**: The GUI can choose an appropriate BLAST program from the query type and database type, while still allowing manual overrides.
+- **Name-only query lookup**: A FASTA header can reference a database entry directly, with optional `range=start-end` and `database=basename` parameters.
+- **Interactive result tree**: Queries, subjects, and HSPs are grouped in a sortable tree view.
+- **Graphical summary**: HSPs are shown as coordinate-aware bars with zooming, panning, and linked selection.
+- **Raw output import**: Standard pairwise BLAST reports (`-outfmt 0`) can be loaded and visualized without rerunning BLAST.
 
-## NCBI BLAST+ Installation Guide
+### 3. Primer Analysis and Design
 
-To run this GUI application, you must install the NCBI BLAST+ suite on your local machine and ensure it is available in your system path.
-
-### 1. Windows Installation
-1.  **Download Installer**:
-    *   Visit the NCBI BLAST+ FTP server: [NCBI LATEST Executables](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/)
-    *   Download the Windows installer executable (e.g., `ncbi-blast-2.16.0+-x64-win64.exe`).
-2.  **Run Installer**:
-    *   Complete the setup. The default installation folder is usually `C:\Program Files\NCBI\blast-2.16.0+`.
-3.  **Add to System PATH**:
-    *   Open the Start Menu, search for **Edit the system environment variables**, and open it.
-    *   Click **Environment Variables...** at the bottom of the System Properties window.
-    *   Under **System variables**, select the **Path** variable and click **Edit...**.
-    *   Click **New** and append the path to the `bin` directory of your BLAST installation (e.g., `C:\Program Files\NCBI\blast-2.16.0+\bin`).
-    *   Click **OK** to save and exit.
-4.  **Verification**:
-    *   Open a new Command Prompt and run `blastn -version`.
-
-### 2. macOS Installation
-*   **Via Homebrew (Recommended)**:
-    ```bash
-    brew install blast
-    ```
-*   **Via DMG Package**:
-    *   Download the macOS DMG installer package from the NCBI BLAST+ FTP server and follow the pkg setup.
-*   **Verification**:
-    *   Run `blastn -version` in Terminal.
-
-### 3. Linux Installation
-*   **Debian / Ubuntu**:
-    ```bash
-    sudo apt-get update && sudo apt-get install ncbi-blast+
-    ```
-*   **Fedora / CentOS**:
-    ```bash
-    sudo dnf install ncbi-blast+
-    ```
-*   **Verification**:
-    *   Run `blastn -version` in a terminal.
+- **Primer metric report**: Short sequence / primer mode calculates GC content, Tm, 3' GC clamp, self-dimer risk, and BLAST-based specificity signals.
+- **Primer design from selected HSPs**: After optional locus-mapping BLAST, the design template is limited to the selected HSP plus the requested in-subject flank length. It does not stitch across chromosomes, scaffolds, or adjacent database entries.
+- **Primer design without locus mapping**: If no mapping BLAST is run, primers can be designed directly inside the input query sequence.
+- **Optional specificity validation**: Specificity BLAST is enabled by default and can be disabled in the primer design dialog when only physical primer candidates are needed.
+- **Diverse candidate selection**: The design algorithm balances primer quality with coordinate and product-length diversity, reducing near-duplicate primer pairs.
 
 ---
 
-## How to Run
+## NCBI BLAST+ Installation
 
-Launch the application using Python 3.7+:
+The application requires NCBI BLAST+ to be available in your system `PATH`.
+
+### Windows
+
+1. Download the Windows installer from the [NCBI BLAST+ latest executables](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/) directory.
+2. Install BLAST+. The default path is typically similar to `C:\Program Files\NCBI\blast-2.xx.x+\bin`.
+3. Add the `bin` directory to the system `PATH`.
+4. Open a new Command Prompt and verify:
+
+```bash
+blastn -version
+```
+
+### macOS
+
+Install with Homebrew:
+
+```bash
+brew install blast
+```
+
+Then verify:
+
+```bash
+blastn -version
+```
+
+### Linux
+
+Debian / Ubuntu:
+
+```bash
+sudo apt-get update && sudo apt-get install ncbi-blast+
+```
+
+Fedora:
+
+```bash
+sudo dnf install ncbi-blast+
+```
+
+Then verify:
+
+```bash
+blastn -version
+```
+
+---
+
+## Run the Application
+
+Use Python 3.7+:
 
 ```bash
 python3 localblast-gui.py
 ```
 
-Optional launch arguments:
-*   `--loglevel <LEVEL>`: Set console log level (e.g. `DEBUG`, `INFO`).
-*   `--config <path>`: Specify a custom configuration file path.
+Optional arguments:
+
+- `--loglevel <LEVEL>`: Set the initial log level, such as `DEBUG`, `INFO`, `WARNING`, or `ERROR`.
+- `--logfile <path>`: Write logs to a file.
+- `--config <path>`: Use a custom configuration file instead of `local_blast_dbs/config.json`.
+
+---
+
+## Primer Design Notes
+
+- The flanking length is interpreted as bases upstream and downstream of the selected HSP on the same subject sequence.
+- If the selected HSP is near a subject boundary, the actual extracted flank may be shorter than requested.
+- Relative product length mode uses the selected HSP length after locus mapping, or the input sequence length when no mapping BLAST is run.
+- Specificity validation can be time-consuming on large databases; disable it when you only need a candidate list.

@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+> **注意**：本项目已弃用，请使用 [BlastPrime](https://github.com/Sahalona/blastprime) (https://github.com/Sahalona/blastprime)。
+
 LocalBLAST-GUI 是一个用于本地序列比对、BLAST 结果可视化查看和引物设计的桌面应用。它将 NCBI BLAST+ 工具封装到 Tkinter 图形界面中，适合在本地检索私有基因组、转录组、scaffold 或自定义 FASTA 集合，无需将数据上传到公共服务器。
 
 ---
@@ -99,9 +101,30 @@ python3 localblast-gui.py
 
 ---
 
-## 引物设计说明
+## 引物设计与 Rust CLI 组件
 
-- 侧翼长度表示所选 HSP 在同一 subject 序列上的上游和下游碱基数。
-- 如果所选 HSP 靠近 subject 边界，实际提取到的侧翼可能短于设置值。
-- 相对产物长度模式在完成位点定位后使用所选 HSP 长度；未运行位点定位时使用输入序列长度。
-- 大型数据库上的特异性验证可能耗时较长；如果只需要候选引物列表，可以关闭该选项。
+核心的引物和 sgRNA 设计算法（候选生成、物理参数过滤、坐标聚类、特异性检查）已经独立为 `primer_designer` 目录下的 Rust 命令行程序。
+
+在运行 GUI 前，必须编译该 Rust 程序：
+
+```bash
+cd primer_designer
+cargo build --release
+```
+
+### Rust CLI 使用说明
+
+`primer_designer` 程序可作为命令行工具独立运行，支持以下子命令：
+- `design`：运行完整的端到端设计流程，包括物理参数检查、3轮右移重试、BLAST特异性检查以及最少匹配落点回退设计逻辑。
+- `design-candidates`：设计候选引物，并为每个 30 bp 窗口筛选出最多 3 个物理代表引物进行第一批次 BLAST。
+- `evaluate-batch1`：评估第一批 BLAST 的特异性，过滤高危脱靶，并找出包含 $\le 7$ 个高危脱靶的“黄色窗口”以便进行平移重试。
+- `finalize`：结合第二批 BLAST 的结果完成最终引物/sgRNA 的设计与排序。
+
+运行 `./target/release/primer_designer --help` 可查看完整的命令行参数与选项。
+
+### 特异性与滑动重试逻辑
+
+- **高危脱靶判定**：若比对的有效匹配长度 $L_{eff}$（比对长度扣除每个错配/Gap各 3 bp）大于等于 $10 + 2k$ bp（其中 $k$ 为比对偏离 3' 端的碱基数），则判定为高危脱靶。
+- **三轮滑动重试**：在统一的 `design` 命令执行中，若无法设计出符合特异性要求的引物，设计窗口向右平移 10 bp 并重新尝试设计。此过程最多重复两次（共 3 轮尝试）。
+- **回退区域设计**：若三轮结束后仍无匹配引物，程序会对所有匹配结果进行深度分析，计算并寻找全序列上在三次匹配中命中最少（脱靶密度最低）的部分，并尝试在该局部区域设计引物。
+

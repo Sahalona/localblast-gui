@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+> **Note**：This project is deprecated. Please use [BlastPrime](https://github.com/Sahalona/blastprime/) (https://github.com/Sahalona/blastprime/) instead.
+
 LocalBLAST-GUI is a desktop application for local sequence alignment, visual BLAST result review, and primer design. It wraps NCBI BLAST+ tools in a Tkinter interface so private genomes, transcriptomes, scaffolds, and custom FASTA collections can be searched locally without uploading data to public services.
 
 ---
@@ -99,9 +101,30 @@ Optional arguments:
 
 ---
 
-## Primer Design Notes
+## Primer Design and Rust CLI Component
 
-- The flanking length is interpreted as bases upstream and downstream of the selected HSP on the same subject sequence.
-- If the selected HSP is near a subject boundary, the actual extracted flank may be shorter than requested.
-- Relative product length mode uses the selected HSP length after locus mapping, or the input sequence length when no mapping BLAST is run.
-- Specificity validation can be time-consuming on large databases; disable it when you only need a candidate list.
+The core primer and sgRNA design algorithms (candidate generation, physical parameter filtering, coordinate clustering, and specificity checks) are implemented in an independent Rust command-line utility located under `primer_designer`. 
+
+Before running the GUI, you must build the Rust component:
+
+```bash
+cd primer_designer
+cargo build --release
+```
+
+### Rust CLI Usage
+
+The `primer_designer` binary can be run standalone as a command-line tool with subcommands:
+- `design`: Run the entire design process end-to-end, including physical checks, 3-round retry, BLAST specificity checks, and fallback logic.
+- `design-candidates`: Generate candidates and select physical representatives (up to 3 per 30 bp window) for initial BLAST testing.
+- `evaluate-batch1`: Process BLAST results for representatives, filter out high-risk off-targets, and identify yellow windows (with $\le 7$ off-targets) that require a 15 bp shift/retry.
+- `finalize`: Finalize and sort the designed primers/sgRNAs.
+
+Run `./target/release/primer_designer --help` for complete options and parameter details.
+
+### Specificity & Slide/Retry Logic
+
+- **High-Risk Off-Targets**: An off-target alignment is considered high-risk if its effective match length $L_{eff}$ (alignment length minus 3 bp for each mismatch/gap) is greater than or equal to $10 + 2k$ bp, where $k$ is the alignment offset from the 3' end.
+- **3-Round Sliding Retry**: During the unified `design` subcommand, if no successful primers/sgRNAs are found, the design window is slid to the right by 10 bp and retried. This process repeats up to twice (3 rounds total).
+- **Fallback Profile Search**: If all 3 rounds fail, the tool performs a comprehensive analysis of all off-target alignments. It calculates the off-target hit density profile across the sequence, locates the region with the minimum off-target hit count, and attempts to design primers locally in that specific region.
+

@@ -30,6 +30,10 @@ I18N = {
     "en": {
         "title": "Local BLAST GUI Tool",
         "menu_file": "File",
+        "menu_design": "Design",
+        "menu_set_rust_path": "Set primer-designer path",
+        "rust_bin_not_found_title": "primer-designer Not Found",
+        "rust_bin_not_found_msg": "Warning: The primer design core component ('primer-designer') was not found in the current directory, the script directory, or target/release/.\n\nPlease compile/build it or place it in the same directory as this script.\n\nYou can also click the 'Design' menu button to manually specify the path.",
         "menu_save_project": "Save Project",
         "menu_load_project": "Load Project",
         "menu_import_raw": "Load Raw BLAST Results...",
@@ -104,6 +108,7 @@ I18N = {
         "run_clean_btn": "Clean Seq",
         "run_trans_btn": "6-Frame Trans",
         "run_clear_btn": "Clear All",
+        "btn_search_more_primers": "Search More Primers",
         "run_start_btn": "Start BLAST",
         "run_stop_btn": "Stop BLAST",
         "run_log_label": "Run Log:",
@@ -116,6 +121,12 @@ I18N = {
         "primer_design_failed_title": "Primer Design Failed",
         "primer_design_timeout_msg": "Primer candidate search reached the time limit before enough valid pairs were found. Narrow the design ranges or product length range, or relax primer constraints and try again.",
         "primer_design_timeout_title": "Primer Design Timed Out",
+        "primer_status_parsing_spec": "Parsing specificity BLAST results...",
+        "primer_status_calculating_offtarget": "Calculating off-target amplification sites...",
+        "primer_design_mode_label": "Design Mode:",
+        "primer_design_mode_standard": "Standard Primers",
+        "primer_design_mode_sgrna": "sgRNA Design",
+        "primer_product_mode_unlimited": "Unlimited",
         "remote_warn_title": "Remote BLAST Warning",
         "remote_warn_msg": "You selected NCBI Remote BLAST.\n\nNote: This will send your sequence to NCBI servers and queue it.\nIt may take MINS or HOURS. Continue?",
         "msg_remote_db_err": "Remote DB name (e.g. nr, nt) is required for remote BLAST.",
@@ -264,6 +275,9 @@ I18N = {
         "primer_param_up_down_len": "Flanking Length (bp):",
         "primer_param_max_dimer": "Max Dimer Match (bp):",
         "primer_param_max_tm_diff": "Max Tm Diff (°C):",
+        "primer_param_high_risk_threshold": "High-risk 3' Threshold (bp):",
+        "primer_param_max_3end_gc": "Max 3'-end 5bp GC count:",
+        "primer_design_rust_done": "Primer design completed via Rust engine. Hits details visible in the tree.",
         "primer_browse_db": "Browse...",
         "primer_tab_hit_list": "Hit List",
         "primer_tab_graphic": "Graphical Summary",
@@ -282,7 +296,7 @@ I18N = {
         "primer_export_align_btn": "Save Primer Details",
         "primer_export_fasta_btn": "Batch Export Primer Sequences",
         "primer_export_csv_btn": "Export Primer CSV Stats Table",
-        "primer_detail_dimer_info": "  Primer Dimer: Cross: {consec} bp, Forward Self: {f_dimer} bp, Reverse Self: {r_dimer} bp\n",
+        "primer_detail_dimer_info": "  Primer Secondary Structure: Cross Dimer: {consec} bp, Forward Self-Dimer: {f_dimer} bp (Hairpin: {f_hairpin} bp), Reverse Self-Dimer: {r_dimer} bp (Hairpin: {r_hairpin} bp)\n",
         "primer_btn_next_gene": "Next Gene",
         "primer_btn_set_target": "Set Target",
         "primer_btn_selected_target": "[Selected]",
@@ -337,6 +351,10 @@ I18N = {
     "zh": {
         "title": "本地 BLAST 图形界面工具",
         "menu_file": "文件",
+        "menu_design": "设计",
+        "menu_set_rust_path": "设置 primer-designer 路径",
+        "rust_bin_not_found_title": "未找到 primer-designer 程序",
+        "rust_bin_not_found_msg": "警告：在当前运行目录、脚本所在目录或 target/release/ 下均未检测到引物设计核心组件 ('primer-designer')。\n\n请编译/下载该程序并将其放置到脚本所在目录。\n\n您也可以在菜单栏中点击“设计”菜单手动指定 rust 程序路径。",
         "menu_save_project": "保存当前项目",
         "menu_load_project": "加载项目",
         "menu_import_raw": "载入原始比对结果...",
@@ -411,6 +429,7 @@ I18N = {
         "run_clean_btn": "序列清洗",
         "run_trans_btn": "6-框翻译 (DNA->Prot)",
         "run_clear_btn": "清除全部",
+        "btn_search_more_primers": "检索更多引物",
         "run_start_btn": "开始比对 (BLAST)",
         "run_stop_btn": "停止比对",
         "run_log_label": "运行日志：",
@@ -423,6 +442,12 @@ I18N = {
         "primer_design_failed_title": "设计引物失败",
         "primer_design_timeout_msg": "引物候选搜索达到时间限制，尚未找到足够的有效引物对。请缩小设计范围或产物长度范围，或适当放宽引物筛选条件后重试。",
         "primer_design_timeout_title": "引物设计超时",
+        "primer_status_parsing_spec": "正在解析特异性比对结果文本...",
+        "primer_status_calculating_offtarget": "正在计算引物对的非特异性扩增位点...",
+        "primer_design_mode_label": "设计模式：",
+        "primer_design_mode_standard": "标准引物",
+        "primer_design_mode_sgrna": "sgRNA 设计",
+        "primer_product_mode_unlimited": "不限制",
         "remote_warn_title": "远程比对警告",
         "remote_warn_msg": "您勾选了【使用 NCBI 远程比对】。\n\n注意：这可能需要花费【数十分钟甚至数小时】，是否确定继续？",
         "msg_remote_db_err": "使用远程比对时必须填写远程库名（如 nr, nt）",
@@ -571,6 +596,9 @@ I18N = {
         "primer_param_up_down_len": "上下游延伸长度 (bp):",
         "primer_param_max_dimer": "最大引物二聚体匹配 (bp):",
         "primer_param_max_tm_diff": "最大退火温度差 (°C):",
+        "primer_param_high_risk_threshold": "高危 3' 端匹配阈值 (bp):",
+        "primer_param_max_3end_gc": "3'端 5碱基最大GC数:",
+        "primer_design_rust_done": "引物设计已通过 Rust 引擎完成。命中详情可在左侧结果树中查看。",
         "primer_browse_db": "浏览...",
         "primer_tab_hit_list": "命中列表",
         "primer_tab_graphic": "图形分布",
@@ -589,7 +617,7 @@ I18N = {
         "primer_export_align_btn": "保存引物详情",
         "primer_export_fasta_btn": "批量导出引物序列",
         "primer_export_csv_btn": "导出引物结果统计表",
-        "primer_detail_dimer_info": "  引物二聚体: 相互二聚体: {consec} bp, 正向自互补: {f_dimer} bp, 反向自互补: {r_dimer} bp\n",
+        "primer_detail_dimer_info": "  引物次级结构: 相互二聚体: {consec} bp, 正向自二聚: {f_dimer} bp (发夹: {f_hairpin} bp), 反向自二聚: {r_dimer} bp (发夹: {r_hairpin} bp)\n",
         "primer_btn_next_gene": "下一个基因",
         "primer_btn_set_target": "设为靶位点",
         "primer_btn_selected_target": "[已选择]",
@@ -745,12 +773,76 @@ BLAST_PROGRAMS = ["blastn", "blastp", "blastx", "tblastn", "tblastx"]
 BLAST_BUILD_TOOL = "makeblastdb"
 CONFIG_FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "local_blast_dbs", "config.json")
 DNA_COMPLEMENT = str.maketrans("ACGTUNacgtun", "TGCAANtgcaan")
-PRIMER_SPECIFICITY_PAIR_LIMIT = 300
+# Limit the maximum number of candidate primer pairs for specificity check to 50 to prevent BLAST timeouts on large databases (e.g. timeout after 600 seconds with code -1).
+# 将特异性检查的候选引物对上限限制为 50 对，以防止在大型数据库上发生 BLAST 超时（例如 600 秒超时导致 code -1）。
+PRIMER_SPECIFICITY_PAIR_LIMIT = 50
 PRIMER_DESIGN_QUERY_TIME_LIMIT_SEC = 45.0
 PRIMER_FORWARD_CANDIDATE_LIMIT = 720
 PRIMER_REVERSE_CANDIDATE_LIMIT = 1200
 PRIMER_PAIR_WINDOW_LIMIT = 90
 PRIMER_PAIR_POOL_MULTIPLIER = 4
+
+
+def format_alignment_hit(h, query_name, qlen):
+    qseq = h.get("qseq")
+    sseq = h.get("sseq")
+    if not qseq or not sseq:
+        sbjct = h.get("subject_id", "?")
+        hs = h.get("sstart", "?")
+        he = h.get("send", "?")
+        strand = h.get("sstrand", h.get("strand", "?"))
+        bitscore = h.get("bitscore", h.get("score_bits", "-"))
+        pident = h.get("pident", h.get("identity", "-"))
+        return f"> {sbjct}\n Score = {bitscore} bits, Identity = {pident}%, Location = {hs}-{he} ({strand})\n"
+        
+    qstart = h.get("q_start", 1)
+    qend = h.get("q_end", 1)
+    sstart = h.get("sstart", 1)
+    send = h.get("send", 1)
+    
+    midline = []
+    for q_char, s_char in zip(qseq, sseq):
+        if q_char.upper() == s_char.upper() and q_char != "-":
+            midline.append("|")
+        else:
+            midline.append(" ")
+    midline_str = "".join(midline)
+    
+    out = []
+    sbjct = h.get("subject_id", "?")
+    bitscore = h.get("bitscore", h.get("score_bits", "-"))
+    pident = h.get("pident", h.get("identity", "-"))
+    evalue = h.get("evalue", "-")
+    length = h.get("length", 0)
+    
+    out.append(f"> {sbjct}\n")
+    out.append(f" Score = {bitscore} bits, Expect = {evalue}, Identity = {pident}%, Length = {length}\n\n")
+    
+    chunk_size = 60
+    for i in range(0, len(qseq), chunk_size):
+        q_chunk = qseq[i:i+chunk_size]
+        s_chunk = sseq[i:i+chunk_size]
+        m_chunk = midline_str[i:i+chunk_size]
+        
+        q_chars_count = len([c for c in q_chunk if c != "-"])
+        s_chars_count = len([c for c in s_chunk if c != "-"])
+        
+        curr_qstart = qstart + len([c for c in qseq[:i] if c != "-"])
+        curr_qend = curr_qstart + q_chars_count - 1 if q_chars_count > 0 else curr_qstart
+        
+        is_reverse = sstart > send
+        if not is_reverse:
+            curr_sstart = sstart + len([c for c in sseq[:i] if c != "-"])
+            curr_send = curr_sstart + s_chars_count - 1 if s_chars_count > 0 else curr_sstart
+        else:
+            curr_sstart = sstart - len([c for c in sseq[:i] if c != "-"])
+            curr_send = curr_sstart - s_chars_count + 1 if s_chars_count > 0 else curr_sstart
+            
+        out.append(f"Query  {curr_qstart:<6} {q_chunk} {curr_qend}\n")
+        out.append(f"              {m_chunk}\n")
+        out.append(f"Sbjct  {curr_sstart:<6} {s_chunk} {curr_send}\n\n")
+        
+    return "".join(out)
 
 
 def reverse_complement(seq):
@@ -759,6 +851,41 @@ def reverse_complement(seq):
 
 def clean_dna_seq(seq):
     return re.sub(r"[^ACGTUN]", "", seq.upper().strip())
+
+
+def detect_rust_binary():
+    import sys
+    # 1. Check manually configured path
+    config_data = load_all_config_data()
+    manual_path = config_data.get("rust_bin_path", "")
+    if manual_path and os.path.exists(manual_path) and os.path.isfile(manual_path):
+        return manual_path
+
+    # 2. Determine binary name by platform
+    bin_name = "primer-designer.exe" if sys.platform.startswith("win") else "primer-designer"
+
+    # 3. Check current working directory
+    cwd_path = os.path.join(os.getcwd(), bin_name)
+    if os.path.exists(cwd_path) and os.path.isfile(cwd_path):
+        return cwd_path
+
+    # 4. Check script directory
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    script_path = os.path.join(script_dir, bin_name)
+    if os.path.exists(script_path) and os.path.isfile(script_path):
+        return script_path
+
+    # 5. Check target/release folder as fallback
+    target_bin = "primer_designer.exe" if sys.platform.startswith("win") else "primer_designer"
+    fallback_path = os.path.join(script_dir, "primer_designer", "target", "release", target_bin)
+    if os.path.exists(fallback_path) and os.path.isfile(fallback_path):
+        return fallback_path
+    
+    fallback_path_win = os.path.join(script_dir, "primer_designer", "target", "x86_64-pc-windows-gnu", "release", "primer_designer.exe")
+    if os.path.exists(fallback_path_win) and os.path.isfile(fallback_path_win):
+        return fallback_path_win
+
+    return None
 
 
 def center_window_on_parent(window, parent):
@@ -1075,7 +1202,7 @@ def load_all_config_data():
         config_dir = os.path.dirname(CONFIG_FILE_PATH)
         if config_dir and not os.path.exists(config_dir):
             ensure_local_db_dir(config_dir)
-        return {"lang": "en", "loglevel": "INFO", "logfile": "", "db_records": []}
+        return {"lang": "en", "loglevel": "INFO", "logfile": "", "rust_bin_path": "", "db_records": []}
     try:
         with open(CONFIG_FILE_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -1084,11 +1211,12 @@ def load_all_config_data():
             if "lang" not in data: data["lang"] = "en"
             if "loglevel" not in data: data["loglevel"] = "INFO"
             if "logfile" not in data: data["logfile"] = ""
+            if "rust_bin_path" not in data: data["rust_bin_path"] = ""
             if "db_records" not in data: data["db_records"] = []
             return data
     except Exception as e:
         logger.error(f"Failed to load config from {CONFIG_FILE_PATH}: {e}")
-        return {"lang": "en", "loglevel": "INFO", "logfile": "", "db_records": []}
+        return {"lang": "en", "loglevel": "INFO", "logfile": "", "rust_bin_path": "", "db_records": []}
 
 def save_all_config_data(data):
     global CONFIG_FILE_PATH
@@ -1137,7 +1265,7 @@ def save_db_record(prefix, is_created=False):
 
 def load_config():
     data = load_all_config_data()
-    return {"lang": data["lang"], "loglevel": data["loglevel"], "logfile": data["logfile"]}
+    return {"lang": data["lang"], "loglevel": data["loglevel"], "logfile": data["logfile"], "rust_bin_path": data.get("rust_bin_path", "")}
 
 def save_config(key, value):
     data = load_all_config_data()
@@ -1147,6 +1275,8 @@ def save_config(key, value):
         data["loglevel"] = value
     elif key == "logfile":
         data["logfile"] = format_path(value)
+    elif key == "rust_bin_path":
+        data["rust_bin_path"] = format_path(value)
     save_all_config_data(data)
 
 
@@ -1437,6 +1567,103 @@ def parse_blast_text(raw_text):
         logger.error(f"Error occurred while parsing alignment results: {e}")
         return None
 
+def normalize_rust_blast_hit(hit, hsp_index=1):
+    normalized = dict(hit or {})
+    subject_id = normalized.get("subject_id") or normalized.get("sseqid") or normalized.get("subject") or "unknown"
+    normalized["subject_id"] = str(subject_id)
+
+    def as_int_value(*keys, default=0):
+        for key in keys:
+            if key in normalized and normalized[key] not in (None, ""):
+                try:
+                    return int(float(normalized[key]))
+                except Exception:
+                    pass
+        return default
+
+    def as_float_value(*keys, default=0.0):
+        for key in keys:
+            if key in normalized and normalized[key] not in (None, ""):
+                try:
+                    return float(normalized[key])
+                except Exception:
+                    pass
+        return default
+
+    q_start = as_int_value("q_start", "qstart", default=0)
+    q_end = as_int_value("q_end", "qend", default=0)
+    sstart = as_int_value("sstart", "s_start", default=0)
+    send = as_int_value("send", "s_end", default=0)
+    length = as_int_value("length", default=max(0, abs(q_end - q_start) + 1 if q_start and q_end else 0))
+    nident = as_int_value("nident", default=0)
+    pident = as_float_value("pident", "identity_pct", default=(nident * 100.0 / length if length else 0.0))
+    bitscore = as_float_value("score_bits", "bitscore", default=0.0)
+
+    normalized["q_start"] = q_start
+    normalized["q_end"] = q_end
+    normalized["sstart"] = sstart
+    normalized["send"] = send
+    normalized["length"] = length
+    normalized["nident"] = nident
+    normalized["pident"] = pident
+    normalized["score_bits"] = bitscore
+    normalized["bitscore"] = bitscore
+    normalized["evalue"] = str(normalized.get("evalue", "-"))
+    normalized["hsp_index"] = normalized.get("hsp_index", hsp_index)
+
+    if not normalized.get("identity"):
+        if nident and length:
+            normalized["identity"] = f"{nident}/{length} ({pident:.1f}%)"
+        elif length:
+            normalized["identity"] = f"{pident:.1f}%"
+        else:
+            normalized["identity"] = f"{pident:.1f}%"
+
+    if not normalized.get("alignment_text"):
+        qseq = normalized.get("qseq")
+        sseq = normalized.get("sseq")
+        strand = "-" if sstart and send and sstart > send else "+"
+        lines = [
+            f"> {normalized['subject_id']}",
+            f" Score = {bitscore:g} bits, Expect = {normalized['evalue']}, Identity = {normalized['identity']}, Length = {length}",
+            f" Location = {sstart}-{send} ({strand})",
+        ]
+        if qseq and sseq:
+            midline = "".join("|" if qc.upper() == sc.upper() and qc != "-" else " " for qc, sc in zip(str(qseq), str(sseq)))
+            lines.extend([
+                "",
+                f"Query  {q_start:<6} {qseq} {q_end}",
+                f"             {midline}",
+                f"Sbjct  {sstart:<6} {sseq} {send}",
+            ])
+        normalized["alignment_text"] = "\n".join(lines)
+
+    return normalized
+
+def normalize_rust_hit_list(hits):
+    return [normalize_rust_blast_hit(hit, idx + 1) for idx, hit in enumerate(hits or [])]
+
+def normalize_rust_design_results(raw_results, mode):
+    if mode == "sgrna":
+        items = raw_results if isinstance(raw_results, list) else []
+        for sg in items:
+            sg["hits"] = normalize_rust_hit_list(sg.get("hits", []))
+        return items
+
+    if mode == "unlimited":
+        results = raw_results if isinstance(raw_results, dict) else {}
+        for direction in ("forward", "reverse"):
+            for primer in results.get(direction, []) or []:
+                primer["hits"] = normalize_rust_hit_list(primer.get("hits", []))
+        return results
+
+    pairs = raw_results if isinstance(raw_results, list) else []
+    for pair in pairs:
+        pair["F_hits"] = normalize_rust_hit_list(pair.get("F_hits", pair.get("forward_hits", [])))
+        pair["R_hits"] = normalize_rust_hit_list(pair.get("R_hits", pair.get("reverse_hits", [])))
+        pair["off_targets"] = normalize_rust_hit_list(pair.get("off_targets", []))
+    return pairs
+
 def extract_sbjct_sequence(alignment_text):
     if not alignment_text: return ""
     sbjct_lines = []
@@ -1705,6 +1932,8 @@ class BlastGUI(tk.Tk):
 
         self.bind_class("Text", "<Button-3>", self._show_context_menu)
         self.bind_class("Text", "<Button-2>", self._show_context_menu)
+        
+        self.after(500, self._check_rust_binary_on_startup)
 
     def t(self, key, **kwargs):
         text = I18N.get(self.lang, I18N["en"]).get(key, key)
@@ -1909,6 +2138,12 @@ class BlastGUI(tk.Tk):
         help_menu.add_command(label=self.t("menu_check_env"), command=self._check_env_manual)
         help_btn["menu"] = help_menu
         
+        design_btn = ttk.Menubutton(left_menu_frm, text=self.t("menu_design"))
+        design_btn.pack(side="left", padx=5)
+        design_menu = tk.Menu(design_btn, tearoff=0)
+        design_menu.add_command(label=self.t("menu_set_rust_path"), command=self._on_set_rust_path)
+        design_btn["menu"] = design_menu
+        
         lang_btn = ttk.Menubutton(self.menubar_frame, text=f"{self.t('menu_lang')}: {self.t('lang_name')}")
         lang_btn.pack(side="right", padx=10)
         lang_menu = tk.Menu(lang_btn, tearoff=0)
@@ -1954,6 +2189,33 @@ class BlastGUI(tk.Tk):
             setup_file_logger("")
             logger.info("Log file path cleared (logging to file disabled).")
             messagebox.showinfo(title, self.t("msg_del_success"))
+
+    def _on_set_rust_path(self):
+        from tkinter import messagebox, filedialog
+        import sys
+        title = self.t("menu_set_rust_path")
+        curr_path = self.app_config.get("rust_bin_path", "")
+        
+        filetypes = [("Executables", "*.exe")] if sys.platform.startswith("win") else [("All files", "*")]
+        path = filedialog.askopenfilename(
+            title=title,
+            filetypes=filetypes,
+            initialfile=curr_path if curr_path else ""
+        )
+        if path:
+            path = format_path(path)
+            self.app_config["rust_bin_path"] = path
+            save_config("rust_bin_path", path)
+            messagebox.showinfo(title, f"Successfully set primer-designer path to:\n{path}")
+
+    def _check_rust_binary_on_startup(self):
+        from tkinter import messagebox
+        rust_bin = detect_rust_binary()
+        if not rust_bin:
+            messagebox.showwarning(
+                self.t("rust_bin_not_found_title"),
+                self.t("rust_bin_not_found_msg")
+            )
 
     def show_error(self, title, message):
         logger.error(f"[{title}] {message}")
@@ -2449,11 +2711,15 @@ class BlastGUI(tk.Tk):
         ttk.Button(tools_frm, text=self.t("run_revcomp_btn"), command=self._on_reverse_complement).pack(side="left", padx=2)
         ttk.Button(tools_frm, text=self.t("run_clean_btn"), command=self._on_clean_sequence).pack(side="left", padx=2)
         ttk.Button(tools_frm, text=self.t("run_trans_btn"), command=self._on_translate_6frame).pack(side="left", padx=2)
-        ttk.Button(tools_frm, text=self.t("run_clear_btn"), command=self._on_clear_query).pack(side="left", padx=2)
         ttk.Button(
             tools_frm, 
             text=self.t("run_primer_design_btn"), 
-            command=self._on_primer_design_clicked, 
+            command=self._on_primer_design_clicked
+        ).pack(side="left", padx=2)
+        ttk.Button(
+            tools_frm, 
+            text=self.t("run_clear_btn"), 
+            command=self._on_clear_query,
             width=25
         ).pack(side="left", padx=5)
 
@@ -3044,6 +3310,7 @@ class BlastGUI(tk.Tk):
             self.show_error(self.t("run_status_fail"), self.t("msg_export_csv_fail", err=e))
         finally: self._set_working(False)
 
+
     def _sort_column(self, col, reverse):
         if getattr(self, "is_primer_design_project", False):
             cols_map = {
@@ -3183,6 +3450,8 @@ class BlastGUI(tk.Tk):
             self.show_error(self.t("run_status_fail"), self.t("msg_export_csv_fail", err=e))
 
     def _populate_results(self):
+        self._last_drawn_graphical_summary = None
+        self._last_drawn_primer_pairs_summary = None
         self.result_tree.delete(*self.result_tree.get_children())
         self.hit_map = {}
         self.gene_info_map = {}
@@ -3270,11 +3539,13 @@ class BlastGUI(tk.Tk):
         if not sel: return
         iid = sel[0]
         
-        # Preserve the active primer-analysis tab while updating shared result panels. / 更新共享结果面板时保留当前引物分析标签页。
+        # Preserve active tab state (Summary/Align/Primer) to prevent jumping tabs
         is_primer_active = False
-        if hasattr(self, "right_notebook") and hasattr(self, "primer_tab"):
+        if hasattr(self, "right_notebook"):
             try:
-                is_primer_active = (self.right_notebook.select() == str(self.primer_tab))
+                curr = self.right_notebook.select()
+                if curr in (str(self.summary_tab), str(self.align_tab), str(self.primer_tab)):
+                    is_primer_active = True
             except Exception:
                 pass
                 
@@ -3299,29 +3570,62 @@ class BlastGUI(tk.Tk):
                     q = self.query_info_map[q_iid]
                     query_id = q["query_id"]
                     hits = q.get("hits", [])
+        elif iid in self.primer_pair_map:
+            q_id, idx, pair = self.primer_pair_map[iid]
+            if pair.get("__is_f_child") or pair.get("__is_r_child"):
+                is_f = pair.get("__is_f_child", False)
+                query_id = f"Q_{q_id}_UP_{idx+1}" if is_f else f"Q_{q_id}_DN_{idx+1}"
+                hits = pair.get("F_hits" if is_f else "R_hits", [])
+            elif "pam" in pair:  # sgRNA child
+                query_id = f"Q_{q_id}_SG_{idx+1}"
+                if iid in self.query_info_map:
+                    hits = self.query_info_map[iid].get("hits", [])
+                else:
+                    hits = pair.get("hits", [])
+            elif "seq" in pair:  # unlimited mode Upstream/Downstream child node
+                p_type = "UP" if "UP" in self.query_info_map.get(iid, {}).get("query_id", "") else "DN"
+                query_id = f"Q_{q_id}_{p_type}_{idx+1}"
+                if iid in self.query_info_map:
+                    hits = self.query_info_map[iid].get("hits", [])
+                else:
+                    hits = pair.get("hits", [])
                     
         if hasattr(self, "primer_text"):
             self._update_primer_tab(query_id, hits)
         
         if getattr(self, "is_primer_design_project", False):
-            if iid in self.query_info_map and "pairs" in self.query_info_map[iid]:
+            if iid in self.query_info_map and ("pairs" in self.query_info_map[iid] or "sgrnas" in self.query_info_map[iid] or "forward_primers" in self.query_info_map[iid]):
                 if hasattr(self, "right_notebook") and hasattr(self, "align_tab"):
                     self.right_notebook.tab(self.align_tab, text=self.t("primer_tab_details"))
                 if hasattr(self, "btn_export_align"):
                     self.btn_export_align.config(text=self.t("primer_export_align_btn"))
                 q = self.query_info_map[iid]
                 q_id = q["query_id"]
-                # Query node: show all designed pairs and redraw the overview. / Query 节点：显示全部引物对并重绘总览。
                 self.align_text.config(state="normal")
                 self.align_text.delete("1.0", "end")
-                self.align_text.insert("end", self.t("primer_designed_pairs_title", q_id=q_id))
-                for p_idx, pair in enumerate(q["pairs"]):
-                    self.align_text.insert("end", self.t("primer_detail_pair_num", idx=p_idx+1))
-                    self.align_text.insert("end", self.t("primer_detail_forward", seq=pair['F_seq'], len=pair['F_len'], tm=pair['F_tm'], gc=pair['F_gc'], start=pair['F_start_abs'], end=pair['F_end_abs']))
-                    self.align_text.insert("end", self.t("primer_detail_reverse", seq=pair['R_seq'], len=pair['R_len'], tm=pair['R_tm'], gc=pair['R_gc'], start=pair['R_start_abs'], end=pair['R_end_abs']))
-                    self.align_text.insert("end", self.t("primer_detail_product", len=pair['product_len']))
-                    self.align_text.insert("end", self.t("primer_detail_dimer_info", consec=pair['dimer_consec'], f_dimer=pair['F_dimer'], r_dimer=pair['R_dimer']))
-                    self.align_text.insert("end", self.t("primer_detail_offtarget", count=pair['off_target_sites']))
+                
+                if q.get("is_sgrna"):
+                    self.align_text.insert("end", f"=== sgRNA Design Report ({q_id}) ===\n\n", "header")
+                    for sg_idx, sg in enumerate(q.get("sgrnas", [])):
+                        self.align_text.insert("end", f"sgRNA {sg_idx+1}: {sg['seq']}  PAM: {sg['pam']}  Strand: {sg['strand']}  GC: {sg['gc']:.1f}%  Tm: {sg['tm']:.1f}°C  Off-targets: {sg.get('off_target_sites', 0)}\n")
+                elif q.get("is_unlimited"):
+                    self.align_text.insert("end", f"=== Single Primers Report ({q_id}) ===\n\n", "header")
+                    self.align_text.insert("end", "--- Upstream Primers ---\n", "bold")
+                    for f_idx, p in enumerate(q.get("forward_primers", [])):
+                        self.align_text.insert("end", f"Upstream {f_idx+1}: {p['seq']}  Len: {p['len']}  Tm: {p['tm']:.1f}°C  GC: {p['gc']:.1f}%  Pos: {p['start']}-{p['end']}  Off-targets: {p.get('off_target_sites', 0)}\n")
+                    self.align_text.insert("end", "\n--- Downstream Primers ---\n", "bold")
+                    for r_idx, p in enumerate(q.get("reverse_primers", [])):
+                        self.align_text.insert("end", f"Downstream {r_idx+1}: {p['seq']}  Len: {p['len']}  Tm: {p['tm']:.1f}°C  GC: {p['gc']:.1f}%  Pos: {p['start']}-{p['end']}  Off-targets: {p.get('off_target_sites', 0)}\n")
+                else:
+                    self.align_text.insert("end", self.t("primer_designed_pairs_title", q_id=q_id))
+                    for p_idx, pair in enumerate(q.get("pairs", [])):
+                        self.align_text.insert("end", self.t("primer_detail_pair_num", idx=p_idx+1))
+                        self.align_text.insert("end", self.t("primer_detail_forward", seq=pair['F_seq'], len=pair['F_len'], tm=pair['F_tm'], gc=pair['F_gc'], start=pair['F_start_abs'], end=pair['F_end_abs']))
+                        self.align_text.insert("end", self.t("primer_detail_reverse", seq=pair['R_seq'], len=pair['R_len'], tm=pair['R_tm'], gc=pair['R_gc'], start=pair['R_start_abs'], end=pair['R_end_abs']))
+                        self.align_text.insert("end", self.t("primer_detail_product", len=pair['product_len']))
+                        self.align_text.insert("end", self.t("primer_detail_dimer_info", consec=pair['dimer_consec'], f_dimer=pair['F_dimer'], r_dimer=pair['R_dimer'], f_hairpin=pair.get('F_hairpin', 0), r_hairpin=pair.get('R_hairpin', 0)))
+                        self.align_text.insert("end", self.t("primer_detail_offtarget", count=pair['off_target_sites']))
+                
                 self.align_text.config(state="disabled")
                 self.current_selected_alignment = self.align_text.get("1.0", "end-1c")
                 
@@ -3336,30 +3640,149 @@ class BlastGUI(tk.Tk):
                 if hasattr(self, "btn_export_align"):
                     self.btn_export_align.config(text=self.t("primer_export_align_btn"))
                 q_id, idx, pair = self.primer_pair_map[iid][0], self.primer_pair_map[iid][1], self.primer_pair_map[iid][2]
-                # Pair node: show one pair and highlight it in the overview. / 引物对节点：显示单对详情并在总览中高亮。
+                
                 self.align_text.config(state="normal")
                 self.align_text.delete("1.0", "end")
-                self.align_text.insert("end", self.t("primer_pair_detail_title", idx=idx+1))
-                self.align_text.insert("end", self.t("primer_detail_f_label", seq=pair['F_seq']))
-                self.align_text.insert("end", self.t("primer_detail_f_len", len=pair['F_len']))
-                self.align_text.insert("end", self.t("primer_detail_f_tm", tm=pair['F_tm']))
-                self.align_text.insert("end", self.t("primer_detail_f_gc", gc=pair['F_gc']))
-                self.align_text.insert("end", self.t("primer_detail_f_loc", start=pair['F_start_abs'], end=pair['F_end_abs']))
-                self.align_text.insert("end", self.t("primer_detail_r_label", seq=pair['R_seq']))
-                self.align_text.insert("end", self.t("primer_detail_r_len", len=pair['R_len']))
-                self.align_text.insert("end", self.t("primer_detail_r_tm", tm=pair['R_tm']))
-                self.align_text.insert("end", self.t("primer_detail_r_gc", gc=pair['R_gc']))
-                self.align_text.insert("end", self.t("primer_detail_r_loc", start=pair['R_start_abs'], end=pair['R_end_abs']))
-                self.align_text.insert("end", self.t("primer_detail_product", len=pair['product_len']))
-                self.align_text.insert("end", self.t("primer_detail_dimer_info", consec=pair['dimer_consec'], f_dimer=pair['F_dimer'], r_dimer=pair['R_dimer']))
-                self.align_text.insert("end", self.t("primer_detail_offtarget", count=pair['off_target_sites']))
-                self.align_text.config(state="disabled")
-                self.current_selected_alignment = self.align_text.get("1.0", "end-1c")
                 
-                self._draw_primer_pairs_summary(q_id, highlight_pair_idx=idx)
-                if hasattr(self, "summary_tab") and not is_primer_active:
-                    self.summary_tab.master.select(self.summary_tab)
-                return
+                if "pam" in pair: # sgRNA
+                    self.align_text.insert("end", f"=== sgRNA Details (Index: {idx+1}) ===\n\n", "header")
+                    self.align_text.insert("end", f"Sequence (5'-3'): {pair['seq']}\n")
+                    self.align_text.insert("end", f"PAM Site (3'): {pair['pam']}\n")
+                    self.align_text.insert("end", f"Strand: {pair['strand']}\n")
+                    self.align_text.insert("end", f"Length: {len(pair['seq'])} bp\n")
+                    self.align_text.insert("end", f"GC Content: {pair['gc']:.1f} %\n")
+                    self.align_text.insert("end", f"Estimated Tm: {pair['tm']:.1f} °C\n")
+                    self.align_text.insert("end", f"Off-target site count: {pair.get('off_target_sites', 0)}\n\n")
+                    
+                    q_hits = self.query_info_map.get(iid, {}).get("hits", [])
+                    align_texts = [h["alignment_text"] for h in q_hits if h.get("alignment_text")]
+                    if align_texts:
+                        self.align_text.insert("end", "=== Specificity Hit Alignments ===\n\n", "header")
+                        self.align_text.insert("end", "\n\n============================================================\n\n".join(align_texts))
+                        
+                    self.align_text.config(state="disabled")
+                    self.current_selected_alignment = self.align_text.get("1.0", "end-1c")
+                    
+                    self._draw_graphical_summary(iid, highlight_hit_iid="__none__")
+                    if hasattr(self, "summary_tab") and not is_primer_active:
+                        self.summary_tab.master.select(self.summary_tab)
+                    return
+                elif "seq" in pair: # Single primer (unlimited mode UP/DN)
+                    # Determine direction label based on tree text
+                    p_type = "Upstream" if "UP" in self.query_info_map.get(iid, {}).get("query_id", "") else "Downstream"
+                    p_label = f"{p_type} Primer {idx+1}"
+                    self.align_text.insert("end", f"=== {p_label} Details ===\n\n", "header")
+                    self.align_text.insert("end", f"Sequence (5'-3'): {pair['seq']}\n")
+                    self.align_text.insert("end", f"Length: {pair['len']} bp\n")
+                    self.align_text.insert("end", f"GC Content: {pair['gc']:.1f} %\n")
+                    self.align_text.insert("end", f"Tm: {pair['tm']:.1f} °C\n")
+                    self.align_text.insert("end", f"Position: {pair.get('start', '?')}-{pair.get('end', '?')}\n")
+                    self.align_text.insert("end", f"Off-target site count: {pair.get('off_target_sites', 0)}\n\n")
+
+                    raw_hits = self.query_info_map.get(iid, {}).get("hits", [])
+                    if raw_hits:
+                        self.align_text.insert("end", f"=== Specificity BLAST Alignments ({len(raw_hits)} hits) ===\n\n", "header")
+                        for h_idx, h in enumerate(raw_hits):
+                            formatted_hit = format_alignment_hit(h, p_label, pair['len'])
+                            self.align_text.insert("end", f"--- Hit {h_idx+1} ---\n{formatted_hit}\n")
+                    else:
+                        self.align_text.insert("end", "No specificity BLAST hits found.\n")
+
+                    self.align_text.config(state="disabled")
+                    self.current_selected_alignment = self.align_text.get("1.0", "end-1c")
+
+                    # Build a dummy query node with q_start/q_end for _draw_graphical_summary
+                    dummy_q_id = f"dummy_{q_id}_{idx}_{p_type}"
+                    prepared_hits = []
+                    for h_idx, h in enumerate(raw_hits):
+                        h_copy = dict(h)
+                        h_copy["_tree_iid"] = f"{iid}_hit_{h_idx}"
+                        h_copy["_gene_iid"] = iid
+                        prepared_hits.append(h_copy)
+
+                    self.query_info_map[dummy_q_id] = {
+                        "query_id": p_label,
+                        "query_length": pair['len'],
+                        "hits": prepared_hits
+                    }
+                    # Store mapping so _on_right_tab_changed can re-draw
+                    if not hasattr(self, "_primer_iid_to_dummy_q"):
+                        self._primer_iid_to_dummy_q = {}
+                    self._primer_iid_to_dummy_q[iid] = dummy_q_id
+
+                    self._draw_graphical_summary(dummy_q_id)
+                    if hasattr(self, "summary_tab") and not is_primer_active:
+                        self.summary_tab.master.select(self.summary_tab)
+                    return
+                else: # Standard pair or F/R child node
+                    is_f_child = pair.get("__is_f_child", False)
+                    is_r_child = pair.get("__is_r_child", False)
+                    
+                    if is_f_child or is_r_child:
+                        label = "Forward Primer (F)" if is_f_child else "Reverse Primer (R)"
+                        seq_key = "F_seq" if is_f_child else "R_seq"
+                        hits_key = "F_hits" if is_f_child else "R_hits"
+                        self.align_text.insert("end", f"=== {label} Details (Pair {idx+1}) ===\n\n", "header")
+                        self.align_text.insert("end", f"Sequence (5'-3'): {pair[seq_key]}\n")
+                        self.align_text.insert("end", f"Length: {pair['F_len' if is_f_child else 'R_len']} bp\n")
+                        self.align_text.insert("end", f"Tm: {pair['F_tm' if is_f_child else 'R_tm']:.1f} °C\n")
+                        self.align_text.insert("end", f"GC: {pair['F_gc' if is_f_child else 'R_gc']:.1f} %\n")
+                        self.align_text.insert("end", f"Position (abs): {pair['F_start_abs' if is_f_child else 'R_start_abs']} - {pair['F_end_abs' if is_f_child else 'R_end_abs']}\n")
+                        self.align_text.insert("end", f"Self-Dimer: {pair['F_dimer' if is_f_child else 'R_dimer']} bp\n")
+                        self.align_text.insert("end", f"Hairpin: {pair.get('F_hairpin' if is_f_child else 'R_hairpin', 0)} bp\n")
+                        raw_hits = pair.get(hits_key, [])
+                        self.align_text.insert("end", f"Specificity hits: {len(raw_hits)}\n")
+                        if raw_hits:
+                            self.align_text.insert("end", "\n=== Specificity Alignment Details ===\n\n", "header")
+                            for h_idx, h in enumerate(raw_hits):
+                                formatted_hit = format_alignment_hit(h, f"{label} (Pair {idx+1})", pair['F_len' if is_f_child else 'R_len'])
+                                self.align_text.insert("end", f"--- Hit {h_idx+1} ---\n{formatted_hit}\n")
+                        self.align_text.config(state="disabled")
+                        self.current_selected_alignment = self.align_text.get("1.0", "end-1c")
+                        
+                        # Prepare dummy query node to draw its blast hits distribution on Canvas
+                        dummy_q_id = f"dummy_{q_id}_{idx}_{hits_key}"
+                        prepared_hits = []
+                        for h_idx, h in enumerate(raw_hits):
+                            h_copy = dict(h)
+                            h_copy["_tree_iid"] = f"{iid}_hit_{h_idx}"
+                            h_copy["_gene_iid"] = iid
+                            prepared_hits.append(h_copy)
+                        
+                        primer_len = pair['F_len' if is_f_child else 'R_len']
+                        self.query_info_map[dummy_q_id] = {
+                            "query_id": f"{label} (Pair {idx+1})",
+                            "query_length": primer_len,
+                            "hits": prepared_hits
+                        }
+                        self._draw_graphical_summary(dummy_q_id)
+                        
+                        if hasattr(self, "summary_tab") and not is_primer_active:
+                            self.summary_tab.master.select(self.summary_tab)
+                        return
+                    
+                    self.align_text.insert("end", self.t("primer_pair_detail_title", idx=idx+1))
+                    self.align_text.insert("end", self.t("primer_detail_f_label", seq=pair['F_seq']))
+                    self.align_text.insert("end", self.t("primer_detail_f_len", len=pair['F_len']))
+                    self.align_text.insert("end", self.t("primer_detail_f_tm", tm=pair['F_tm']))
+                    self.align_text.insert("end", self.t("primer_detail_f_gc", gc=pair['F_gc']))
+                    self.align_text.insert("end", self.t("primer_detail_f_loc", start=pair['F_start_abs'], end=pair['F_end_abs']))
+                    self.align_text.insert("end", self.t("primer_detail_r_label", seq=pair['R_seq']))
+                    self.align_text.insert("end", self.t("primer_detail_r_len", len=pair['R_len']))
+                    self.align_text.insert("end", self.t("primer_detail_r_tm", tm=pair['R_tm']))
+                    self.align_text.insert("end", self.t("primer_detail_r_gc", gc=pair['R_gc']))
+                    self.align_text.insert("end", self.t("primer_detail_r_loc", start=pair['R_start_abs'], end=pair['R_end_abs']))
+                    self.align_text.insert("end", self.t("primer_detail_product", len=pair['product_len']))
+                    self.align_text.insert("end", self.t("primer_detail_dimer_info", consec=pair['dimer_consec'], f_dimer=pair['F_dimer'], r_dimer=pair['R_dimer'], f_hairpin=pair.get('F_hairpin', 0), r_hairpin=pair.get('R_hairpin', 0)))
+                    self.align_text.insert("end", self.t("primer_detail_offtarget", count=pair['off_target_sites']))
+                    
+                    self.align_text.config(state="disabled")
+                    self.current_selected_alignment = self.align_text.get("1.0", "end-1c")
+                    
+                    self._draw_primer_pairs_summary(q_id, highlight_pair_idx=idx)
+                    if hasattr(self, "summary_tab") and not is_primer_active:
+                        self.summary_tab.master.select(self.summary_tab)
+                    return
                 
             elif iid in self.query_info_map and "hits" in self.query_info_map[iid]:
                 if hasattr(self, "right_notebook") and hasattr(self, "align_tab"):
@@ -3446,7 +3869,50 @@ class BlastGUI(tk.Tk):
                         self._draw_primer_pairs_summary(q["query_id"])
                     elif iid in self.primer_pair_map:
                         q_id, idx, pair = self.primer_pair_map[iid]
-                        self._draw_primer_pairs_summary(q_id, highlight_pair_idx=idx)
+                        # Unlimited mode single primer: re-draw graphical summary from stored dummy id
+                        if "seq" in pair and not pair.get("__is_f_child") and not pair.get("__is_r_child"):
+                            dummy_q_id = getattr(self, "_primer_iid_to_dummy_q", {}).get(iid)
+                            if dummy_q_id and dummy_q_id in self.query_info_map:
+                                self._draw_graphical_summary(dummy_q_id)
+                            else:
+                                # Fallback: reconstruct dummy from query_info_map hits
+                                q_info = self.query_info_map.get(iid, {})
+                                raw_hits = q_info.get("hits", [])
+                                p_type = "Upstream" if "UP" in q_info.get("query_id", "") else "Downstream"
+                                rebulit_q_id = f"dummy_{q_id}_{idx}_{p_type}"
+                                prepared_hits = []
+                                for h_idx, h in enumerate(raw_hits):
+                                    h_copy = dict(h)
+                                    h_copy["_tree_iid"] = f"{iid}_hit_{h_idx}"
+                                    h_copy["_gene_iid"] = iid
+                                    prepared_hits.append(h_copy)
+                                self.query_info_map[rebulit_q_id] = {
+                                    "query_id": f"{p_type} Primer {idx+1}",
+                                    "query_length": pair.get('len', 20),
+                                    "hits": prepared_hits
+                                }
+                                self._draw_graphical_summary(rebulit_q_id)
+                        elif pair.get("__is_f_child") or pair.get("__is_r_child"):
+                            hits_key = "F_hits" if pair.get("__is_f_child") else "R_hits"
+                            label = "Forward Primer (F)" if pair.get("__is_f_child") else "Reverse Primer (R)"
+                            raw_hits = pair.get(hits_key, [])
+                            dummy_q_id = f"dummy_{q_id}_{idx}_{hits_key}"
+                            if dummy_q_id not in self.query_info_map:
+                                prepared_hits = []
+                                for h_idx, h in enumerate(raw_hits):
+                                    h_copy = dict(h)
+                                    h_copy["_tree_iid"] = f"{iid}_hit_{h_idx}"
+                                    h_copy["_gene_iid"] = iid
+                                    prepared_hits.append(h_copy)
+                                primer_len = pair['F_len' if pair.get("__is_f_child") else 'R_len']
+                                self.query_info_map[dummy_q_id] = {
+                                    "query_id": f"{label} (Pair {idx+1})",
+                                    "query_length": primer_len,
+                                    "hits": prepared_hits
+                                }
+                            self._draw_graphical_summary(dummy_q_id)
+                        else:
+                            self._draw_primer_pairs_summary(q_id, highlight_pair_idx=idx)
                     elif iid in self.query_info_map and "hits" in self.query_info_map[iid]:
                         self._draw_graphical_summary(iid, highlight_hit_iid="__none__")
                 else:
@@ -3470,7 +3936,18 @@ class BlastGUI(tk.Tk):
         if not q_data or q_data.get("no_hits"):
             self.canvas.delete("all")
             self.header_canvas.delete("all")
+            self._last_drawn_graphical_summary = None
             return
+
+        self.update_idletasks()
+        base_width = self.canvas.winfo_width() - 40
+        if base_width < 100: base_width = 600
+
+        zoom_factor = getattr(self, "canvas_zoom_factor", 1.0)
+        cache_key = (query_iid, highlight_gene_iid, highlight_hit_iid, zoom_factor, base_width)
+        if getattr(self, "_last_drawn_graphical_summary", None) == cache_key:
+            return
+
         self.canvas.delete("all")
         self.header_canvas.delete("all")
         self.canvas_rect_map = {}
@@ -3479,17 +3956,14 @@ class BlastGUI(tk.Tk):
         # Reset zoom when switching queries so each query starts from a readable scale. / 切换 query 时重置缩放，保证新 query 以可读比例显示。
         if not hasattr(self, "current_drawn_query_iid") or self.current_drawn_query_iid != query_iid:
             self.canvas_zoom_factor = 1.0
+            zoom_factor = 1.0
+            cache_key = (query_iid, highlight_gene_iid, highlight_hit_iid, zoom_factor, base_width)
         self.current_drawn_query_iid = query_iid
 
         hits = q_data["hits"]
         q_len = q_data["query_length"]
         if q_len <= 0: return
 
-        self.update_idletasks()
-        base_width = self.canvas.winfo_width() - 40
-        if base_width < 100: base_width = 600
-        
-        zoom_factor = getattr(self, "canvas_zoom_factor", 1.0)
         width = base_width * zoom_factor
         margin_x, margin_y = 20, 30
         
@@ -3520,23 +3994,25 @@ class BlastGUI(tk.Tk):
             elif highlight_gene_iid and gene_iid == highlight_gene_iid:
                 is_highlighted = True
             elif not highlight_hit_iid and not highlight_gene_iid and selected_iid and (hit_iid == selected_iid or gene_iid == selected_iid):
-                is_highlighted = True
+                if not (hasattr(self, "primer_pair_map") and selected_iid in self.primer_pair_map):
+                    is_highlighted = True
             
             if is_highlighted:
                 color, outline_color, rect_width = "magenta", "black", 2
             else:
-                color = outline_color = self._get_score_color(hit["score_bits"])
+                color = outline_color = self._get_score_color(hit.get("score_bits", hit.get("bitscore", 50.0)))
                 rect_width = 1
                 
             rect_id = self.canvas.create_rectangle(x_start, y_offset, x_end, y_offset + bar_height, fill=color, outline=outline_color, width=rect_width, activeoutline="cyan", activewidth=2)
             self.canvas_rect_map[rect_id] = hit_iid
-            info_text = f"Sbjct: {hit['subject_id']}\nScore: {hit['score_bits']}\nE-value: {hit['evalue']}\nRange: {s}-{e}"
+            info_text = f"Sbjct: {hit['subject_id']}\nScore: {hit.get('score_bits', hit.get('bitscore', 0.0))}\nE-value: {hit['evalue']}\nRange: {s}-{e}"
             self.canvas.tag_bind(rect_id, "<Enter>", lambda e, txt=info_text: self._show_canvas_tooltip(e, txt))
             self.canvas.tag_bind(rect_id, "<Leave>", lambda e: self._hide_canvas_tooltip())
             y_offset += bar_height + spacing
             
         self.canvas.config(scrollregion=(0, 0, width + 40, y_offset + 20))
         self.header_canvas.config(scrollregion=(0, 0, width + 40, 55))
+        self._last_drawn_graphical_summary = cache_key
 
     def _show_canvas_tooltip(self, event, text):
         self._hide_canvas_tooltip()
@@ -3699,16 +4175,17 @@ class BlastGUI(tk.Tk):
         if not hasattr(self, "right_notebook") or not hasattr(self, "primer_tab"):
             return
         
-        show_primer = True
+        show_primer = False
         
-        if not self.short_seq_mode_var.get():
-            show_primer = False
-            
-        if show_primer and self.last_parsed:
-            for q in self.last_parsed:
-                if q.get("query_length", 0) > 100:
-                    show_primer = False
-                    break
+        if getattr(self, "is_primer_design_project", False):
+            show_primer = True
+        elif self.short_seq_mode_var.get():
+            show_primer = True
+            if self.last_parsed:
+                for q in self.last_parsed:
+                    if q.get("query_length", 0) > 100:
+                        show_primer = False
+                        break
                     
         is_visible = str(self.primer_tab) in self.right_notebook.tabs()
         if show_primer:
@@ -3808,7 +4285,23 @@ class BlastGUI(tk.Tk):
             self.primer_text.config(state="disabled")
             return
             
-        seq = self.current_query_seqs.get(query_id, "")
+        seq = ""
+        if getattr(self, "is_primer_design_project", False):
+            sel = self.result_tree.selection()
+            if sel:
+                node_iid = sel[0]
+                if node_iid in self.primer_pair_map:
+                    _, _, pair = self.primer_pair_map[node_iid]
+                    if "seq" in pair:
+                        seq = pair["seq"]
+                    elif pair.get("__is_f_child"):
+                        seq = pair.get("F_seq", "")
+                    elif pair.get("__is_r_child"):
+                        seq = pair.get("R_seq", "")
+                    else:
+                        seq = pair.get("F_seq", "")
+        if not seq:
+            seq = self.current_query_seqs.get(query_id, "")
         if not seq:
             self.primer_text.insert("end", f"{self.t('primer_no_seq')}\n", "warn")
             self.primer_text.config(state="disabled")
@@ -3879,6 +4372,21 @@ class BlastGUI(tk.Tk):
         high_risk_details = []
         mod_risk_details = []
         
+        high_risk_threshold = 8
+        if getattr(self, "is_primer_design_project", False):
+            sel = self.result_tree.selection()
+            if sel:
+                node_iid = sel[0]
+                if node_iid in self.primer_pair_map:
+                    q_id, _, _ = self.primer_pair_map[node_iid]
+                    q_iid = f"Query_{q_id}"
+                    high_risk_threshold = self.query_info_map.get(q_iid, {}).get("high_risk_threshold", 8)
+        else:
+            try:
+                high_risk_threshold = int(self.high_risk_threshold_var.get())
+            except Exception:
+                high_risk_threshold = 8
+        
         for idx, h in enumerate(hits):
             subject_id = h["subject_id"]
             sbj_start = extract_sbjct_start(h.get("alignment_text", ""))
@@ -3910,14 +4418,21 @@ class BlastGUI(tk.Tk):
             three_end_aligned = (q_end >= query_length - 2)
             
             if idx > 0:
-                # High-risk off-target: long enough, high identity, and 3' end can hybridize. / 高风险脱靶：长度足够、一致性高且 3' 端可结合。
-                if align_len >= 12 and ident_pct >= 75.0 and e_val <= 10.0 and three_end_aligned:
+                q_end = h.get("q_end", 0)
+                q_start = h.get("q_start", 0)
+                max_q = max(q_start, q_end)
+                k = query_length - max_q if query_length >= max_q else 0
+                
+                errors = max(0, align_len - match_count)
+                threshold_high = high_risk_threshold + 2 * k + 3 * errors
+                threshold_mod = max(8, high_risk_threshold - 2) + 2 * k + 3 * errors
+                
+                if align_len >= threshold_high and e_val <= 10.0:
                     detail = self.t("primer_spec_high_detail", subject_id=location_str, align_len=align_len, ident_pct=ident_pct)
                     high_risk_details.append(detail)
                     sig_subjects.add(location_str)
                     sig_hsps_count += 1
-                # Moderate-risk off-target: weaker match or no 3' anchoring. / 中等风险脱靶：匹配较弱或缺少 3' 端锚定。
-                elif align_len >= 12 and ident_pct >= 70.0 and e_val <= 10.0:
+                elif align_len >= threshold_mod and e_val <= 10.0:
                     detail = self.t("primer_spec_mod_detail", subject_id=location_str, align_len=align_len, ident_pct=ident_pct)
                     mod_risk_details.append(detail)
                     sig_subjects.add(location_str)
@@ -4104,6 +4619,7 @@ class BlastGUI(tk.Tk):
         self.hit_map = {}
         self.hit_to_gene_map = {}
         self.primer_pair_map = {}
+        self._primer_iid_to_dummy_q = {}  # Reset dummy-query cache for unlimited mode
         
         # Switch the shared result tree into primer-design mode. / 将共享结果树切换到引物设计结果模式。
         self.result_tree.heading("#0", text=self.t("primer_col_tree_query"))
@@ -4126,66 +4642,147 @@ class BlastGUI(tk.Tk):
             q_iid = self.result_tree.insert("", "end", text=f"Query: {q_id}", open=False)
             self.query_info_map[q_iid] = q
             
-            pairs = q.get("pairs", [])
-            for p_idx, pair in enumerate(pairs):
-                val_tm = f"{pair['F_tm']:.1f} / {pair['R_tm']:.1f}°C"
-                val_gc = f"{pair['F_gc']:.1f} / {pair['R_gc']:.1f}%"
-                val_off = self.t("primer_tree_val_off", consec=pair['dimer_consec'], off=pair['off_target_sites'])
-                val_len = f"{pair['product_len']} bp"
-                
-                pair_text = self.t("primer_tree_pair_text", idx=p_idx+1, consec=pair['dimer_consec'])
-                
-                pair_iid = self.result_tree.insert(
-                    q_iid, "end",
-                    text=pair_text,
-                    values=(val_tm, val_gc, val_off, val_len),
-                    open=False
-                )
-                self.primer_pair_map[pair_iid] = (q_id, p_idx, pair)
-                
-                f_text = self.t("primer_tree_f_text")
-                r_text = self.t("primer_tree_r_text")
-                
-                f_iid = self.result_tree.insert(
-                    pair_iid, "end",
-                    text=f_text,
-                    values=(
-                        f"Tm: {pair['F_tm']:.1f}°C",
-                        f"GC: {pair['F_gc']:.1f}%",
-                        self.t("primer_tree_dimer_loc", dimer=pair['F_dimer'], start=pair['F_start_abs'], end=pair['F_end_abs']),
-                        f"{pair['F_len']} bp"
+            if q.get("is_sgrna"):
+                sgrnas = q.get("sgrnas", [])
+                for sg_idx, sg in enumerate(sgrnas):
+                    val_tm = f"{sg['tm']:.1f}°C"
+                    val_gc = f"{sg['gc']:.1f}%"
+                    val_pam = f"{sg['pam']} (Strand: {sg['strand']})"
+                    val_len = f"{sg['end'] - sg['start']} bp"
+                    
+                    sg_text = f"sgRNA {sg_idx+1}: 5'-{sg['seq']}-3'"
+                    sg_iid = self.result_tree.insert(
+                        q_iid, "end",
+                        text=sg_text,
+                        values=(val_tm, val_gc, val_pam, val_len),
+                        open=False
                     )
-                )
-                r_iid = self.result_tree.insert(
-                    pair_iid, "end",
-                    text=r_text,
-                    values=(
-                        f"Tm: {pair['R_tm']:.1f}°C",
-                        f"GC: {pair['R_gc']:.1f}%",
-                        self.t("primer_tree_dimer_loc", dimer=pair['R_dimer'], start=pair['R_start_abs'], end=pair['R_end_abs']),
-                        f"{pair['R_len']} bp"
+                    self.primer_pair_map[sg_iid] = (q_id, sg_idx, sg)
+                    
+                    self.query_info_map[sg_iid] = {
+                        "query_id": f"Q_{q_id}_SG_{sg_idx+1}",
+                        "query_length": len(sg["seq"]),
+                        "hits": sg.get("hits", []),
+                        "no_hits": len(sg.get("hits", [])) == 0
+                    }
+                    for h in sg.get("hits", []):
+                        h["_tree_iid"] = sg_iid
+                        h["_gene_iid"] = sg_iid
+
+            elif q.get("is_unlimited"):
+                up_iid = self.result_tree.insert(q_iid, "end", text="Upstream Primers (上游引物)", open=True)
+                dn_iid = self.result_tree.insert(q_iid, "end", text="Downstream Primers (下游引物)", open=True)
+                
+                for f_idx, p in enumerate(q.get("forward_primers", [])):
+                    val_tm = f"{p['tm']:.1f}°C"
+                    val_gc = f"{p['gc']:.1f}%"
+                    val_off = f"Off-targets: {p.get('off_target_sites', 0)}"
+                    val_len = f"{p['len']} bp"
+                    p_text = f"Upstream {f_idx+1}: 5'-{p['seq']}-3'"
+                    p_iid = self.result_tree.insert(
+                        up_iid, "end",
+                        text=p_text,
+                        values=(val_tm, val_gc, val_off, val_len),
+                        open=False
                     )
-                )
-                
-                self.query_info_map[f_iid] = {
-                    "query_id": f"Q_{q_id}_P_{p_idx+1}_F",
-                    "query_length": pair["F_len"],
-                    "hits": pair.get("F_hits", []),
-                    "no_hits": len(pair.get("F_hits", [])) == 0
-                }
-                self.query_info_map[r_iid] = {
-                    "query_id": f"Q_{q_id}_P_{p_idx+1}_R",
-                    "query_length": pair["R_len"],
-                    "hits": pair.get("R_hits", []),
-                    "no_hits": len(pair.get("R_hits", [])) == 0
-                }
-                
-                for h in pair.get("F_hits", []):
-                    h["_tree_iid"] = f_iid
-                    h["_gene_iid"] = f_iid
-                for h in pair.get("R_hits", []):
-                    h["_tree_iid"] = r_iid
-                    h["_gene_iid"] = r_iid
+                    self.primer_pair_map[p_iid] = (q_id, f_idx, p)
+                    self.query_info_map[p_iid] = {
+                        "query_id": f"Q_{q_id}_UP_{f_idx+1}",
+                        "query_length": p["len"],
+                        "hits": p.get("hits", []),
+                        "no_hits": len(p.get("hits", [])) == 0
+                    }
+                    for h in p.get("hits", []):
+                        h["_tree_iid"] = p_iid
+                        h["_gene_iid"] = p_iid
+                        
+                for r_idx, p in enumerate(q.get("reverse_primers", [])):
+                    val_tm = f"{p['tm']:.1f}°C"
+                    val_gc = f"{p['gc']:.1f}%"
+                    val_off = f"Off-targets: {p.get('off_target_sites', 0)}"
+                    val_len = f"{p['len']} bp"
+                    p_text = f"Downstream {r_idx+1}: 5'-{p['seq']}-3'"
+                    p_iid = self.result_tree.insert(
+                        dn_iid, "end",
+                        text=p_text,
+                        values=(val_tm, val_gc, val_off, val_len),
+                        open=False
+                    )
+                    self.primer_pair_map[p_iid] = (q_id, r_idx, p)
+                    self.query_info_map[p_iid] = {
+                        "query_id": f"Q_{q_id}_DN_{r_idx+1}",
+                        "query_length": p["len"],
+                        "hits": p.get("hits", []),
+                        "no_hits": len(p.get("hits", [])) == 0
+                    }
+                    for h in p.get("hits", []):
+                        h["_tree_iid"] = p_iid
+                        h["_gene_iid"] = p_iid
+
+            else:
+                pairs = q.get("pairs", [])
+                for p_idx, pair in enumerate(pairs):
+                    val_tm = f"{pair['F_tm']:.1f} / {pair['R_tm']:.1f}°C"
+                    val_gc = f"{pair['F_gc']:.1f} / {pair['R_gc']:.1f}%"
+                    val_off = self.t("primer_tree_val_off", consec=pair['dimer_consec'], off=pair['off_target_sites'])
+                    val_len = f"{pair['product_len']} bp"
+                    
+                    pair_text = self.t("primer_tree_pair_text", idx=p_idx+1, consec=pair['dimer_consec'])
+                    
+                    pair_iid = self.result_tree.insert(
+                        q_iid, "end",
+                        text=pair_text,
+                        values=(val_tm, val_gc, val_off, val_len),
+                        open=False
+                    )
+                    self.primer_pair_map[pair_iid] = (q_id, p_idx, pair)
+                    
+                    f_text = self.t("primer_tree_f_text")
+                    r_text = self.t("primer_tree_r_text")
+                    
+                    f_iid = self.result_tree.insert(
+                        pair_iid, "end",
+                        text=f_text,
+                        values=(
+                            f"Tm: {pair['F_tm']:.1f}°C",
+                            f"GC: {pair['F_gc']:.1f}%",
+                            self.t("primer_tree_dimer_loc", dimer=pair['F_dimer'], start=pair['F_start_abs'], end=pair['F_end_abs']),
+                            f"{pair['F_len']} bp"
+                        )
+                    )
+                    r_iid = self.result_tree.insert(
+                        pair_iid, "end",
+                        text=r_text,
+                        values=(
+                            f"Tm: {pair['R_tm']:.1f}°C",
+                            f"GC: {pair['R_gc']:.1f}%",
+                            self.t("primer_tree_dimer_loc", dimer=pair['R_dimer'], start=pair['R_start_abs'], end=pair['R_end_abs']),
+                            f"{pair['R_len']} bp"
+                        )
+                    )
+                    
+                    self.primer_pair_map[f_iid] = (q_id, p_idx, {"__is_f_child": True, "pair_idx": p_idx, **pair})
+                    self.primer_pair_map[r_iid] = (q_id, p_idx, {"__is_r_child": True, "pair_idx": p_idx, **pair})
+                    
+                    self.query_info_map[f_iid] = {
+                        "query_id": f"Q_{q_id}_P_{p_idx+1}_F",
+                        "query_length": pair["F_len"],
+                        "hits": pair.get("F_hits", []),
+                        "no_hits": len(pair.get("F_hits", [])) == 0
+                    }
+                    self.query_info_map[r_iid] = {
+                        "query_id": f"Q_{q_id}_P_{p_idx+1}_R",
+                        "query_length": pair["R_len"],
+                        "hits": pair.get("R_hits", []),
+                        "no_hits": len(pair.get("R_hits", [])) == 0
+                    }
+                    
+                    for h in pair.get("F_hits", []):
+                        h["_tree_iid"] = f_iid
+                        h["_gene_iid"] = f_iid
+                    for h in pair.get("R_hits", []):
+                        h["_tree_iid"] = r_iid
+                        h["_gene_iid"] = r_iid
 
         children = self.result_tree.get_children()
         if children:
@@ -4195,17 +4792,28 @@ class BlastGUI(tk.Tk):
             self._on_select_hit(None)
 
     def _draw_primer_pairs_summary(self, q_id, highlight_pair_idx=None):
-        self.canvas.delete("all")
-        self.header_canvas.delete("all")
-        self.canvas_rect_map = {}
-        
         q_data = None
         for q in getattr(self, "primer_design_results", []):
             if q["query_id"] == q_id:
                 q_data = q
                 break
         if not q_data:
+            self.canvas.delete("all")
+            self.header_canvas.delete("all")
+            self._last_drawn_primer_pairs_summary = None
             return
+
+        self.update_idletasks()
+        base_width = self.canvas.winfo_width() - 40
+        if base_width < 100: base_width = 600
+
+        cache_key = (q_id, highlight_pair_idx, base_width)
+        if getattr(self, "_last_drawn_primer_pairs_summary", None) == cache_key:
+            return
+
+        self.canvas.delete("all")
+        self.header_canvas.delete("all")
+        self.canvas_rect_map = {}
             
         def parse_abs_coord_string(val):
             if isinstance(val, (int, float)):
@@ -4278,6 +4886,103 @@ class BlastGUI(tk.Tk):
             self.header_canvas.create_text(x, margin_y + 18, text=str(ruler_val), font=("Arial", 8))
             
         y_offset, bar_height, spacing = 20, 15, 45
+        
+        if q_data.get("is_sgrna"):
+            sgrnas = q_data.get("sgrnas", [])
+            for idx, sg in enumerate(sgrnas):
+                y = y_offset + idx * spacing
+                is_highlighted = (highlight_pair_idx is not None and idx == highlight_pair_idx)
+                color = "#e63946" if is_highlighted else "#457b9d"
+                thickness = 2 if is_highlighted else 1
+                font_weight = "bold" if is_highlighted else "normal"
+                
+                s_rel = sg["start"]
+                e_rel = sg["end"]
+                x_start = margin_x + (s_rel / template_len * width)
+                x_end = margin_x + (e_rel / template_len * width)
+                
+                tag = f"pair_elem_{idx}"
+                arrow_dir = "last" if sg["strand"] == "+" else "first"
+                
+                line_id = self.canvas.create_line(x_start, y + bar_height/2, x_end, y + bar_height/2, fill=color, width=thickness+2, arrow=arrow_dir, arrowshape=(8, 10, 3), tags=tag)
+                txt_id = self.canvas.create_text(x_start, y - 5, text=f"sgRNA {idx+1} ({sg['strand']}) {s_rel}-{e_rel}", anchor="w", fill=color, font=("Arial", 8, font_weight), tags=tag)
+                
+                sg_tooltip = (
+                    f"sgRNA {idx+1}:\n"
+                    f"Sequence: 5'-{sg['seq']}-3'\n"
+                    f"PAM Site (3'): {sg['pam']}\n"
+                    f"Strand: {sg['strand']}\n"
+                    f"GC: {sg['gc']:.1f}%, Tm: {sg['tm']:.1f}°C\n"
+                    f"Off-target sites: {sg.get('off_target_sites', 0)}"
+                )
+                self.canvas.tag_bind(tag, "<Enter>", lambda e, txt=sg_tooltip: self._show_canvas_tooltip(e, txt))
+                self.canvas.tag_bind(tag, "<Leave>", lambda e: self._hide_canvas_tooltip())
+                
+                sg_iid = None
+                for iid, val in self.primer_pair_map.items():
+                    if val[0] == q_id and val[1] == idx:
+                        sg_iid = iid
+                        break
+                if sg_iid:
+                    self.canvas_rect_map[line_id] = sg_iid
+                    self.canvas_rect_map[txt_id] = sg_iid
+                    
+            total_h = y_offset + len(sgrnas) * spacing + 30
+            self.canvas.config(scrollregion=(0, 0, width + 40, total_h))
+            self._last_drawn_primer_pairs_summary = cache_key
+            return
+
+        if q_data.get("is_unlimited"):
+            for_primers = q_data.get("forward_primers", [])
+            rev_primers = q_data.get("reverse_primers", [])
+            all_primers = []
+            for idx, p in enumerate(for_primers):
+                all_primers.append(("UP", idx, p))
+            for idx, p in enumerate(rev_primers):
+                all_primers.append(("DN", idx, p))
+                
+            for idx, (p_type, p_idx, p) in enumerate(all_primers):
+                y = y_offset + idx * spacing
+                is_highlighted = (highlight_pair_idx is not None and idx == highlight_pair_idx)
+                color = "#e63946" if is_highlighted else ("#457b9d" if p_type == "UP" else "#2a9d8f")
+                thickness = 2 if is_highlighted else 1
+                font_weight = "bold" if is_highlighted else "normal"
+                
+                s_rel = p["start"]
+                e_rel = p["end"]
+                x_start = margin_x + (s_rel / template_len * width)
+                x_end = margin_x + (e_rel / template_len * width)
+                
+                tag = f"pair_elem_{idx}"
+                arrow_dir = "last" if p_type == "UP" else "first"
+                
+                line_id = self.canvas.create_line(x_start, y + bar_height/2, x_end, y + bar_height/2, fill=color, width=thickness+2, arrow=arrow_dir, arrowshape=(8, 10, 3), tags=tag)
+                txt_id = self.canvas.create_text(x_start, y - 5, text=f"{'Upstream' if p_type == 'UP' else 'Downstream'} {p_idx+1} {s_rel}-{e_rel}", anchor="w", fill=color, font=("Arial", 8, font_weight), tags=tag)
+                
+                p_tooltip = (
+                    f"{'Upstream' if p_type == 'UP' else 'Downstream'} Primer {p_idx+1}:\n"
+                    f"Sequence: 5'-{p['seq']}-3'\n"
+                    f"Length: {p['len']} bp\n"
+                    f"GC: {p['gc']:.1f}%, Tm: {p['tm']:.1f}°C\n"
+                    f"Off-target sites: {p.get('off_target_sites', 0)}"
+                )
+                self.canvas.tag_bind(tag, "<Enter>", lambda e, txt=p_tooltip: self._show_canvas_tooltip(e, txt))
+                self.canvas.tag_bind(tag, "<Leave>", lambda e: self._hide_canvas_tooltip())
+                
+                p_iid = None
+                for iid, val in self.primer_pair_map.items():
+                    if val[0] == q_id and val[2].get("seq") == p["seq"]:
+                        p_iid = iid
+                        break
+                if p_iid:
+                    self.canvas_rect_map[line_id] = p_iid
+                    self.canvas_rect_map[txt_id] = p_iid
+                    
+            total_h = y_offset + len(all_primers) * spacing + 30
+            self.canvas.config(scrollregion=(0, 0, width + 40, total_h))
+            self._last_drawn_primer_pairs_summary = cache_key
+            return
+
         pairs = q_data.get("pairs", [])
         
         for p_idx, pair in enumerate(pairs):
@@ -4367,6 +5072,7 @@ class BlastGUI(tk.Tk):
             
         total_h = y_offset + len(pairs) * spacing + 30
         self.canvas.config(scrollregion=(0, 0, width + 40, total_h))
+        self._last_drawn_primer_pairs_summary = cache_key
 
 
 def extract_sbjct_range(alignment_text):
@@ -4760,356 +5466,6 @@ def prepare_sequence_primer_context(query_id, query_seq):
     }
 
 
-def check_cross_dimer(seq1, seq2):
-    s1 = clean_dna_seq(seq1)
-    s2 = clean_dna_seq(seq2)
-    l1 = len(s1)
-    l2 = len(s2)
-    if l1 == 0 or l2 == 0:
-        return 0, 0
-    rev_s2 = reverse_complement(s2)
-    
-    max_consec = 0
-    max_total = 0
-    for offset in range(-l2 + 1, l1):
-        current_consec = 0
-        current_total = 0
-        for i in range(l1):
-            j = i + offset
-            if 0 <= j < l2:
-                is_match = (
-                    (s1[i] == 'A' and rev_s2[j] == 'T') or
-                    (s1[i] == 'T' and rev_s2[j] == 'A') or
-                    (s1[i] == 'G' and rev_s2[j] == 'C') or
-                    (s1[i] == 'C' and rev_s2[j] == 'G')
-                )
-                if is_match:
-                    current_consec += 1
-                    current_total += 1
-                    if current_consec > max_consec:
-                        max_consec = current_consec
-                else:
-                    current_consec = 0
-        if current_total > max_total:
-            max_total = current_total
-            
-    return max_consec, max_total
-
-
-def _base_counts(seq):
-    return seq.count("A"), seq.count("T") + seq.count("U"), seq.count("G"), seq.count("C")
-
-
-def _basic_primer_metrics(seq):
-    length = len(seq)
-    if length == 0:
-        return None
-    if re.search(r"[^ACGTUN]", seq):
-        return None
-    a_count, t_count, g_count, c_count = _base_counts(seq)
-    gc_count = g_count + c_count
-    gc = gc_count / length * 100.0
-    if length < 14:
-        tm = 2.0 * (a_count + t_count) + 4.0 * gc_count
-    else:
-        tm = 64.9 + 41.0 * (gc_count - 16.4) / length
-    return tm, gc
-
-
-def _make_primer_candidate(seq, start, end, max_dimer):
-    metrics = calculate_primer_metrics(seq)
-    if metrics["dimer_consec"] > max_dimer:
-        return None
-    return {
-        "seq": seq,
-        "start": start,
-        "end": end,
-        "tm": metrics["tm"],
-        "gc": metrics["gc"],
-        "len": end - start,
-        "dimer_consec": metrics["dimer_consec"],
-        "dimer_total": metrics["dimer_total"],
-    }
-
-
-def _normalize_design_range(range_value, default_start, default_end, template_len):
-    if range_value is None:
-        start, end = default_start, default_end
-    else:
-        start, end = range_value
-    start = max(0, min(template_len, int(start)))
-    end = max(0, min(template_len, int(end)))
-    if end < start:
-        start, end = end, start
-    return start, end
-
-
-def _generate_primer_candidates(template_seq, design_range, min_len, max_len, min_tm, max_tm, min_gc, max_gc, max_dimer, reverse=False):
-    """Generate candidates with cheap Tm/GC filtering before expensive dimer checks. / 先用低成本 Tm/GC 过滤，再执行较昂贵的二聚体检查。"""
-    start_limit, end_limit = design_range
-    candidates = []
-    metrics_cache = {}
-    for start in range(start_limit, end_limit):
-        max_len_here = min(max_len, end_limit - start)
-        if max_len_here < min_len:
-            continue
-        for length in range(min_len, max_len_here + 1):
-            raw_seq = template_seq[start:start + length]
-            seq = reverse_complement(raw_seq) if reverse else raw_seq
-            basic = _basic_primer_metrics(seq)
-            if not basic:
-                continue
-            tm, gc = basic
-            if not (min_tm <= tm <= max_tm and min_gc <= gc <= max_gc):
-                continue
-            candidate = metrics_cache.get(seq)
-            if candidate is None:
-                candidate = _make_primer_candidate(seq, start, start + length, max_dimer)
-                metrics_cache[seq] = candidate or False
-            elif candidate is not False:
-                candidate = dict(candidate, start=start, end=start + length)
-            if candidate and candidate is not False:
-                candidates.append(candidate)
-    candidates.sort(key=lambda item: item["start"])
-    return candidates
-
-
-def _primer_candidate_quality(candidate, opt_tm):
-    gc_penalty = abs(candidate["gc"] - 50.0) / 10.0
-    return abs(candidate["tm"] - opt_tm) + gc_penalty + candidate["dimer_consec"] * 0.25
-
-
-def _cheap_pair_quality(forward, reverse, opt_tm):
-    return (
-        abs(forward["tm"] - reverse["tm"]) * 1.5
-        + abs(forward["tm"] - opt_tm)
-        + abs(reverse["tm"] - opt_tm)
-        + (forward["dimer_consec"] + reverse["dimer_consec"]) * 0.25
-    )
-
-
-def _value_bucket(value, low, high, bucket_count):
-    if bucket_count <= 1 or high <= low:
-        return 0
-    ratio = (value - low) / (high - low)
-    return max(0, min(bucket_count - 1, int(ratio * bucket_count)))
-
-
-def _round_robin_groups(groups):
-    ordered = []
-    max_len = max((len(items) for items in groups.values()), default=0)
-    for rank in range(max_len):
-        for key in sorted(groups):
-            items = groups[key]
-            if rank < len(items):
-                ordered.append(items[rank])
-    return ordered
-
-
-def _select_diverse_candidates(candidates, opt_tm, design_range, limit, bucket_count=48, per_bucket=18):
-    """Keep strong candidates from many position buckets instead of one local optimum. / 从多个位置桶保留优质候选，避免集中在单一局部最优。"""
-    if len(candidates) <= limit:
-        return candidates
-    start_limit, end_limit = design_range
-    groups = {}
-    for candidate in candidates:
-        bucket = _value_bucket(candidate["start"], start_limit, end_limit, bucket_count)
-        groups.setdefault(bucket, []).append(candidate)
-    for bucket, items in groups.items():
-        items.sort(key=lambda item: _primer_candidate_quality(item, opt_tm))
-        groups[bucket] = items[:per_bucket]
-    selected = _round_robin_groups(groups)
-    if len(selected) < limit:
-        selected_ids = {id(item) for item in selected}
-        leftovers = [item for item in candidates if id(item) not in selected_ids]
-        leftovers.sort(key=lambda item: _primer_candidate_quality(item, opt_tm))
-        selected.extend(leftovers[:limit - len(selected)])
-    selected.sort(key=lambda item: item["start"])
-    return selected[:limit]
-
-
-def _pair_score(forward, reverse, product_len, consec, total, opt_tm, min_product, max_product):
-    tm_diff = abs(forward["tm"] - reverse["tm"])
-    f_opt_diff = abs(forward["tm"] - opt_tm)
-    r_opt_diff = abs(reverse["tm"] - opt_tm)
-    gc_balance = abs(forward["gc"] - 50.0) / 10.0 + abs(reverse["gc"] - 50.0) / 10.0
-    product_mid = (min_product + max_product) / 2.0
-    product_span = max(1.0, max_product - min_product)
-    product_penalty = abs(product_len - product_mid) / product_span
-    return (
-        tm_diff * 2.0
-        + f_opt_diff
-        + r_opt_diff
-        + gc_balance
-        + consec * 0.8
-        + total * 0.05
-        + product_penalty
-    )
-
-
-def _pair_diversity_key(pair, f_range, r_range, min_product, max_product):
-    f_bucket = _value_bucket(pair["F_start"], f_range[0], f_range[1], 24)
-    r_bucket = _value_bucket(pair["R_start"], r_range[0], r_range[1], 24)
-    product_bucket = _value_bucket(pair["product_len"], min_product, max_product, 20)
-    return f_bucket, r_bucket, product_bucket
-
-
-def _select_diverse_pairs(pair_by_key, max_pairs):
-    """Return high-quality pairs while avoiding repeated primer sequences. / 返回高质量引物对，同时避免重复引物序列。"""
-    pairs = sorted(pair_by_key.values(), key=lambda item: item["score"])
-    if not max_pairs or len(pairs) <= max_pairs:
-        deduped = []
-        seen_seq_pairs = set()
-        for pair in pairs:
-            seq_key = (pair["F_seq"], pair["R_seq"])
-            if seq_key in seen_seq_pairs:
-                continue
-            seen_seq_pairs.add(seq_key)
-            deduped.append(pair)
-        return deduped
-    selected = []
-    seen_seq_pairs = set()
-    f_seq_counts = {}
-    r_seq_counts = {}
-    for pair in pairs:
-        seq_key = (pair["F_seq"], pair["R_seq"])
-        if seq_key in seen_seq_pairs:
-            continue
-        if f_seq_counts.get(pair["F_seq"], 0) >= 3 or r_seq_counts.get(pair["R_seq"], 0) >= 3:
-            continue
-        selected.append(pair)
-        seen_seq_pairs.add(seq_key)
-        f_seq_counts[pair["F_seq"]] = f_seq_counts.get(pair["F_seq"], 0) + 1
-        r_seq_counts[pair["R_seq"]] = r_seq_counts.get(pair["R_seq"], 0) + 1
-        if len(selected) >= max_pairs:
-            return selected
-    if len(selected) < max_pairs:
-        selected_ids = {id(pair) for pair in selected}
-        for pair in pairs:
-            seq_key = (pair["F_seq"], pair["R_seq"])
-            if id(pair) in selected_ids or seq_key in seen_seq_pairs:
-                continue
-            selected.append(pair)
-            selected_ids.add(id(pair))
-            seen_seq_pairs.add(seq_key)
-            if len(selected) >= max_pairs:
-                break
-    return selected
-
-
-def design_primers(template_seq, target_start, target_end,
-                   min_tm=55.0, opt_tm=60.0, max_tm=65.0,
-                   min_gc=30.0, max_gc=70.0,
-                   min_len=18, max_len=25,
-                   min_product=100, max_product=300,
-                   max_dimer=4, f_range=None, r_range=None,
-                   max_tm_diff=2.0, max_pairs=None,
-                   max_seconds=None, stats=None):
-    """Design diverse primer pairs within bounded candidate and time budgets. / 在候选数量和时间预算内设计多样化引物对。"""
-    if stats is None:
-        stats = {}
-    start_time = time.monotonic()
-    deadline = start_time + max_seconds if max_seconds else None
-
-    def reached_deadline():
-        if deadline is None:
-            return False
-        if time.monotonic() <= deadline:
-            return False
-        stats["timed_out"] = True
-        return True
-
-    template_seq = template_seq.upper().replace("U", "T")
-    T_len = len(template_seq)
-    if not template_seq or min_len <= 0 or max_len < min_len:
-        return []
-    
-    f_range = _normalize_design_range(f_range, 0, target_start, T_len)
-    r_range = _normalize_design_range(r_range, target_end, T_len, T_len)
-    f_candidates = _generate_primer_candidates(
-        template_seq, f_range, min_len, max_len, min_tm, max_tm, min_gc, max_gc, max_dimer, reverse=False
-    )
-    r_candidates = _generate_primer_candidates(
-        template_seq, r_range, min_len, max_len, min_tm, max_tm, min_gc, max_gc, max_dimer, reverse=True
-    )
-    stats["forward_candidates"] = len(f_candidates)
-    stats["reverse_candidates"] = len(r_candidates)
-    f_candidates = _select_diverse_candidates(
-        f_candidates, opt_tm, f_range, PRIMER_FORWARD_CANDIDATE_LIMIT
-    )
-    r_candidates = _select_diverse_candidates(
-        r_candidates, opt_tm, r_range, PRIMER_REVERSE_CANDIDATE_LIMIT
-    )
-    stats["forward_candidates_used"] = len(f_candidates)
-    stats["reverse_candidates_used"] = len(r_candidates)
-    r_starts = [candidate["start"] for candidate in r_candidates]
-                
-    pair_by_key = {}
-    pair_pool_limit = max_pairs * PRIMER_PAIR_POOL_MULTIPLIER if max_pairs else None
-    # Round-robin forward buckets improves coordinate diversity before pairing. / 对正向候选按位置桶轮询，提高配对前的坐标多样性。
-    f_groups = {}
-    for candidate in f_candidates:
-        bucket = _value_bucket(candidate["start"], f_range[0], f_range[1], 36)
-        f_groups.setdefault(bucket, []).append(candidate)
-    for bucket, items in f_groups.items():
-        items.sort(key=lambda item: _primer_candidate_quality(item, opt_tm))
-    f_scan_order = _round_robin_groups(f_groups)
-
-    for f in f_scan_order:
-        if reached_deadline():
-            break
-        r_start_min = f["start"] + min_product
-        r_start_max = f["start"] + max_product
-        left = bisect_left(r_starts, r_start_min)
-        right = bisect_right(r_starts, r_start_max)
-        r_window = r_candidates[left:right]
-        if len(r_window) > PRIMER_PAIR_WINDOW_LIMIT:
-            r_window = sorted(r_window, key=lambda item: _cheap_pair_quality(f, item, opt_tm))[:PRIMER_PAIR_WINDOW_LIMIT]
-        else:
-            r_window = sorted(r_window, key=lambda item: _cheap_pair_quality(f, item, opt_tm))
-        for r in r_window:
-            if reached_deadline():
-                break
-            if f["end"] >= r["start"]:
-                continue
-            if abs(f["tm"] - r["tm"]) > max_tm_diff:
-                continue
-                
-            product_len = r["end"] - f["start"]
-            if min_product <= product_len <= max_product:
-                consec, total = check_cross_dimer(f["seq"], r["seq"])
-                if consec > max_dimer:
-                    continue
-                score = _pair_score(f, r, product_len, consec, total, opt_tm, min_product, max_product)
-                
-                pair = {
-                    "F_seq": f["seq"], "R_seq": r["seq"],
-                    "F_start": f["start"], "F_end": f["end"],
-                    "R_start": r["start"], "R_end": r["end"],
-                    "F_tm": f["tm"], "R_tm": r["tm"],
-                    "F_gc": f["gc"], "R_gc": r["gc"],
-                    "F_len": f["len"], "R_len": r["len"],
-                    "product_len": product_len, "score": score,
-                    "dimer_consec": consec, "dimer_total": total,
-                    "F_dimer": f["dimer_consec"], "R_dimer": r["dimer_consec"]
-                }
-                # One best pair per coordinate/product bucket prevents near-duplicate output. / 每个坐标和产物长度桶只保留最优引物对，减少近重复结果。
-                diversity_key = _pair_diversity_key(pair, f_range, r_range, min_product, max_product)
-                existing_pair = pair_by_key.get(diversity_key)
-                if existing_pair is None or pair["score"] < existing_pair["score"]:
-                    pair_by_key[diversity_key] = pair
-                if pair_pool_limit and len(pair_by_key) >= pair_pool_limit:
-                    stats["stopped_at_limit"] = True
-                    break
-        if pair_pool_limit and len(pair_by_key) >= pair_pool_limit:
-            break
-                
-    pairs = _select_diverse_pairs(pair_by_key, max_pairs)
-    stats["pairs_found"] = len(pairs)
-    stats["completed"] = not stats.get("timed_out", False)
-    return pairs
-
-
 def check_primer_binding(hit):
     try:
         aln_len = int(hit["length"])
@@ -5148,23 +5504,37 @@ def count_off_target_amplifications(pair_idx, hits_F, hits_R, target_subject_id,
         if not f_hits or not r_hits:
             continue
             
+        f_processed = []
         for fh in f_hits:
             f_range = extract_sbjct_range(fh["alignment_text"])
-            if not f_range:
-                continue
-            fs, fe = f_range
-            f_strand = "+" if fs <= fe else "-"
-            f_min = min(fs, fe)
-            f_max = max(fs, fe)
-            
-            for rh in r_hits:
-                r_range = extract_sbjct_range(rh["alignment_text"])
-                if not r_range:
-                    continue
+            if f_range:
+                fs, fe = f_range
+                f_processed.append({
+                    "strand": "+" if fs <= fe else "-",
+                    "min": min(fs, fe),
+                    "max": max(fs, fe)
+                })
+                
+        r_processed = []
+        for rh in r_hits:
+            r_range = extract_sbjct_range(rh["alignment_text"])
+            if r_range:
                 rs, re_ = r_range
-                r_strand = "+" if rs <= re_ else "-"
-                r_min = min(rs, re_)
-                r_max = max(rs, re_)
+                r_processed.append({
+                    "strand": "+" if rs <= re_ else "-",
+                    "min": min(rs, re_),
+                    "max": max(rs, re_)
+                })
+                
+        for f_item in f_processed:
+            f_strand = f_item["strand"]
+            f_min = f_item["min"]
+            f_max = f_item["max"]
+            
+            for r_item in r_processed:
+                r_strand = r_item["strand"]
+                r_min = r_item["min"]
+                r_max = r_item["max"]
                 
                 if f_strand == r_strand:
                     continue
@@ -5460,7 +5830,6 @@ class PrimerDesignDialog(tk.Toplevel):
         self.minsize(1000, 600)
         
         self.transient(main_app)
-        self.grab_set()
         self.lift()
         self.focus_force()
         
@@ -5477,6 +5846,20 @@ class PrimerDesignDialog(tk.Toplevel):
             else:
                 self.selected_hsps[q_id] = None
                 
+        # Map to resolve display name back to actual prefix
+        self._db_display_map = {}
+        historical_records = load_db_records()
+        for prefix, is_created in historical_records:
+            base = os.path.basename(prefix)
+            display_name = f"{base} {self.main_app.t('db_created_tag')}" if is_created else base
+            self._db_display_map[display_name] = prefix
+            self._db_display_map[base] = prefix
+            self._db_display_map[prefix] = prefix
+
+        self._proc_store = []
+        self._is_cancelled = False
+        self.protocol("WM_DELETE_WINDOW", self._on_dialog_close)
+
         self._build_ui()
         
     def _create_param_row(self, parent, label_key, var, row):
@@ -5484,6 +5867,7 @@ class PrimerDesignDialog(tk.Toplevel):
         lbl.grid(row=row, column=0, sticky="w", padx=5, pady=5)
         entry = ttk.Entry(parent, textvariable=var, width=10)
         entry.grid(row=row, column=1, sticky="w", padx=5, pady=5)
+        entry.lbl = lbl
         return entry
 
     def _create_range_param_row(self, parent, label_key, min_var, max_var, row):
@@ -5501,6 +5885,9 @@ class PrimerDesignDialog(tk.Toplevel):
         
         entry_max = ttk.Entry(frm, textvariable=max_var, width=8)
         entry_max.pack(side="left")
+        
+        frm.lbl = lbl
+        return frm
 
     def _create_product_range_row(self, parent, label_key, min_var, max_var, row, saved_mode="absolute"):
         frm_lbl = ttk.Frame(parent)
@@ -5514,7 +5901,8 @@ class PrimerDesignDialog(tk.Toplevel):
             state="readonly",
             values=[
                 self.main_app.t("primer_product_mode_abs"),
-                self.main_app.t("primer_product_mode_rel")
+                self.main_app.t("primer_product_mode_rel"),
+                self.main_app.t("primer_product_mode_unlimited")
             ],
             width=12
         )
@@ -5541,22 +5929,40 @@ class PrimerDesignDialog(tk.Toplevel):
         self.lbl_suffix = ttk.Label(frm_inputs, text=" bp")
         self.lbl_suffix.pack(side="left", padx=2)
         
+        self.product_entry_min = entry_min
+        self.product_entry_max = entry_max
+        self.product_frm_lbl = frm_lbl
+        self.product_frm_inputs = frm_inputs
+        
         if saved_mode == "relative":
             self.product_mode_combo.current(1)
             self.lbl_prefix1.config(text=self.main_app.t("primer_product_seqlen") + "+")
             self.lbl_prefix2.config(text=self.main_app.t("primer_product_seqlen") + "+")
+        elif saved_mode == "unlimited":
+            self.product_mode_combo.current(2)
+            self.product_entry_min.config(state="disabled")
+            self.product_entry_max.config(state="disabled")
         else:
             self.product_mode_combo.current(0)
         
         def update_labels(*args):
             mode = self.product_mode_combo.get()
             if mode == self.main_app.t("primer_product_mode_rel"):
+                self.product_entry_min.config(state="normal")
+                self.product_entry_max.config(state="normal")
                 self.lbl_prefix1.config(text=self.main_app.t("primer_product_seqlen") + "+")
                 self.lbl_prefix2.config(text=self.main_app.t("primer_product_seqlen") + "+")
-                if min_var.get() == "150" and max_var.get() == "300":
+                if min_var.get() in ("150", "") and max_var.get() in ("300", ""):
                     min_var.set("0")
                     max_var.set("300")
+            elif mode == self.main_app.t("primer_product_mode_unlimited"):
+                self.product_entry_min.config(state="disabled")
+                self.product_entry_max.config(state="disabled")
+                self.lbl_prefix1.config(text="")
+                self.lbl_prefix2.config(text="")
             else:
+                self.product_entry_min.config(state="normal")
+                self.product_entry_max.config(state="normal")
                 self.lbl_prefix1.config(text="")
                 self.lbl_prefix2.config(text="")
                 if min_var.get() == "0" and max_var.get() == "300":
@@ -5564,6 +5970,8 @@ class PrimerDesignDialog(tk.Toplevel):
                     max_var.set("300")
                 
         self.product_mode_combo.bind("<<ComboboxSelected>>", update_labels)
+        frm_inputs.lbl = frm_lbl
+        return frm_inputs
 
     def _create_slider_range_row(self, label_text, left_var, right_var, is_reverse, row):
         lbl = ttk.Label(self.left_frm, text=label_text)
@@ -5635,6 +6043,8 @@ class PrimerDesignDialog(tk.Toplevel):
         entry_right.bind("<FocusOut>", on_entry_change)
         entry_right.bind("<Return>", on_entry_change)
         
+        slider.lbl = lbl
+        slider.frm = frm
         return slider
 
     def _update_range_sliders_bounds_and_defaults(self):
@@ -5728,7 +6138,8 @@ class PrimerDesignDialog(tk.Toplevel):
         self._show_blast_params_view()
 
     def _on_run_blast_for_design(self):
-        db_prefix = self.mapping_db_var.get().strip()
+        db_val = self.mapping_db_var.get().strip()
+        db_prefix = self._db_display_map.get(db_val, db_val)
         if not db_prefix:
             messagebox.showerror(self.main_app.t("run_status_fail"), self.main_app.t("msg_select_db"))
             return
@@ -5775,6 +6186,14 @@ class PrimerDesignDialog(tk.Toplevel):
                 self.gene_indices = {}
                 self.query_f_ranges = {}
                 self.query_r_ranges = {}
+                
+                self._last_loaded_query_for_hit_list = None
+                self._last_loaded_hsp_for_hit_list = None
+                self._last_loaded_query_for_graphic = None
+                self._last_loaded_hsp_for_graphic = None
+                self._last_loaded_query_for_align = None
+                self._last_loaded_hsp_for_align = None
+                self._last_loaded_gene_idx_for_align = None
                 for q in self.parsed_queries:
                     q_id = q["query_id"]
                     self.gene_indices[q_id] = 0
@@ -5788,6 +6207,8 @@ class PrimerDesignDialog(tk.Toplevel):
                 if q_ids:
                     self.active_query_var.set(q_ids[0])
                     
+                self.enable_specificity_var.set(True)
+                self._update_specificity_controls_state()
                 self._show_blast_results_view()
                 self._refresh_right_display()
                 self._update_range_sliders_bounds_and_defaults()
@@ -5797,6 +6218,24 @@ class PrimerDesignDialog(tk.Toplevel):
         threading.Thread(target=task, daemon=True).start()
 
     def _build_ui(self):
+        bottom_frm = ttk.Frame(self)
+        bottom_frm.pack(fill="x", side="bottom", padx=8, pady=4)
+        
+        self.progress = ttk.Progressbar(bottom_frm, mode="indeterminate", length=200)
+        self.progress.pack(side="right", padx=5)
+        
+        self.btn_stop_design = ttk.Button(
+            bottom_frm, 
+            text=self.main_app.t("run_stop_btn"), 
+            command=self._on_stop_primer_design,
+            state="disabled"
+        )
+        self.btn_stop_design.pack(side="right", padx=5)
+        
+        self.status_var = tk.StringVar(value="")
+        lbl_bottom_status = ttk.Label(bottom_frm, textvariable=self.status_var, relief="sunken", anchor="w")
+        lbl_bottom_status.pack(side="left", fill="x", expand=True)
+
         paned = ttk.PanedWindow(self, orient="horizontal")
         paned.pack(fill="both", expand=True, padx=5, pady=5)
         
@@ -5830,29 +6269,100 @@ class PrimerDesignDialog(tk.Toplevel):
         self.min_product_var = tk.StringVar(value=saved_params.get("min_product_offset", default_min_p))
         self.max_product_var = tk.StringVar(value=saved_params.get("max_product_offset", "300"))
         self.flank_len_var = tk.StringVar(value=saved_params.get("flank_len", "150"))
-        self.max_dimer_var = tk.StringVar(value=saved_params.get("max_dimer", "4"))
+        self.max_dimer_var = tk.StringVar(value=saved_params.get("max_dimer", "5"))
         self.max_tm_diff_var = tk.StringVar(value=saved_params.get("max_tm_diff", "2.0"))
         self.enable_specificity_var = tk.BooleanVar(value=saved_params.get("enable_specificity", "1") != "0")
+        self.high_risk_threshold_var = tk.StringVar(value=saved_params.get("high_risk_threshold", "8"))
+        self.max_3end_gc_var = tk.StringVar(value=saved_params.get("max_3end_gc", "3"))
         
         row = 0
-        self._create_range_param_row(self.left_frm, "primer_param_tm_range", self.min_tm_var, self.max_tm_var, row)
+        
+        frm_mode = ttk.Frame(self.left_frm)
+        frm_mode.grid(row=row, column=0, columnspan=2, sticky="w", padx=5, pady=5)
+        
+        lbl_mode = ttk.Label(frm_mode, text=self.main_app.t("primer_design_mode_label"))
+        lbl_mode.pack(side="left")
+        
+        self.design_mode_combo = ttk.Combobox(
+            frm_mode,
+            state="readonly",
+            values=[
+                self.main_app.t("primer_design_mode_standard"),
+                self.main_app.t("primer_design_mode_sgrna")
+            ],
+            width=18
+        )
+        self.design_mode_combo.current(0)
+        self.design_mode_combo.pack(side="left", padx=5)
         row += 1
-        self._create_param_row(self.left_frm, "primer_param_opt_tm", self.opt_tm_var, row)
+        
+        self.tm_range_frm = self._create_range_param_row(self.left_frm, "primer_param_tm_range", self.min_tm_var, self.max_tm_var, row)
         row += 1
-        self._create_range_param_row(self.left_frm, "primer_param_gc_range", self.min_gc_var, self.max_gc_var, row)
+        self.opt_tm_entry = self._create_param_row(self.left_frm, "primer_param_opt_tm", self.opt_tm_var, row)
         row += 1
-        self._create_range_param_row(self.left_frm, "primer_param_len_range", self.min_len_var, self.max_len_var, row)
+        self.gc_range_frm = self._create_range_param_row(self.left_frm, "primer_param_gc_range", self.min_gc_var, self.max_gc_var, row)
         row += 1
-        self._create_product_range_row(self.left_frm, "primer_product_range", self.min_product_var, self.max_product_var, row, saved_mode=saved_mode)
+        self.len_range_frm = self._create_range_param_row(self.left_frm, "primer_param_len_range", self.min_len_var, self.max_len_var, row)
+        row += 1
+        self.product_range_frm = self._create_product_range_row(self.left_frm, "primer_product_range", self.min_product_var, self.max_product_var, row, saved_mode=saved_mode)
         row += 1
         self.flank_entry = self._create_param_row(self.left_frm, "primer_param_up_down_len", self.flank_len_var, row)
         self.flank_entry.bind("<FocusOut>", lambda e: self._update_range_sliders_bounds_and_defaults())
         self.flank_entry.bind("<Return>", lambda e: self._update_range_sliders_bounds_and_defaults())
         row += 1
-        self._create_param_row(self.left_frm, "primer_param_max_dimer", self.max_dimer_var, row)
+        self.max_dimer_entry = self._create_param_row(self.left_frm, "primer_param_max_dimer", self.max_dimer_var, row)
         row += 1
-        self._create_param_row(self.left_frm, "primer_param_max_tm_diff", self.max_tm_diff_var, row)
+        self.tm_diff_entry = self._create_param_row(self.left_frm, "primer_param_max_tm_diff", self.max_tm_diff_var, row)
         row += 1
+        self.high_risk_threshold_entry = self._create_param_row(self.left_frm, "primer_param_high_risk_threshold", self.high_risk_threshold_var, row)
+        row += 1
+        self.max_3end_gc_entry = self._create_param_row(self.left_frm, "primer_param_max_3end_gc", self.max_3end_gc_var, row)
+        row += 1
+        
+        def on_design_mode_changed(event):
+            mode = self.design_mode_combo.get()
+            is_sgrna = (mode == self.main_app.t("primer_design_mode_sgrna") or mode == "sgRNA 设计" or mode == "sgRNA Design")
+            
+            widgets_to_toggle = [
+                self.opt_tm_entry,
+                self.tm_diff_entry,
+                self.max_dimer_entry,
+                self.product_range_frm,
+                self.max_3end_gc_entry,
+                self.f_slider,
+                self.r_slider
+            ]
+            
+            if is_sgrna:
+                for w in widgets_to_toggle:
+                    if w:
+                        w.grid_remove()
+                        if hasattr(w, "lbl"):
+                            w.lbl.grid_remove()
+                self.tm_range_frm.grid_remove()
+                if hasattr(self.tm_range_frm, "lbl"):
+                    self.tm_range_frm.lbl.grid_remove()
+                
+                self.min_len_var.set("20")
+                self.max_len_var.set("20")
+                self.min_gc_var.set("40.0")
+                self.max_gc_var.set("60.0")
+            else:
+                for w in widgets_to_toggle:
+                    if w:
+                        w.grid()
+                        if hasattr(w, "lbl"):
+                            w.lbl.grid()
+                self.tm_range_frm.grid()
+                if hasattr(self.tm_range_frm, "lbl"):
+                    self.tm_range_frm.lbl.grid()
+                    
+                self.min_len_var.set("18")
+                self.max_len_var.set("25")
+                self.min_gc_var.set("30.0")
+                self.max_gc_var.set("70.0")
+                
+        self.design_mode_combo.bind("<<ComboboxSelected>>", on_design_mode_changed)
         
         # Design ranges are relative to the selected HSP length or the input sequence length. / 设计范围相对于所选 HSP 长度或输入序列长度。
         self.f_left_var = tk.StringVar()
@@ -5890,7 +6400,25 @@ class PrimerDesignDialog(tk.Toplevel):
         lbl_db.grid(row=row, column=0, sticky="w", padx=5, pady=(15, 5))
         self.lbl_spec_db = lbl_db
         
-        self.spec_db_var = tk.StringVar(value=getattr(self.main_app, "_current_db_prefix", ""))
+        default_db_display = ""
+        if hasattr(self.main_app, "db_history_combo"):
+            curr_val = self.main_app.db_history_combo.get()
+            if curr_val and curr_val not in (self.main_app.t("db_history_prompt"), self.main_app.t("db_history_none")):
+                default_db_display = curr_val
+                
+        if not default_db_display:
+            curr_pref = getattr(self.main_app, "_current_db_prefix", "")
+            if curr_pref:
+                base = os.path.basename(curr_pref)
+                historical_records = load_db_records()
+                for prefix, is_created in historical_records:
+                    if prefix == curr_pref:
+                        default_db_display = f"{base} {self.main_app.t('db_created_tag')}" if is_created else base
+                        break
+                if not default_db_display:
+                    default_db_display = base
+
+        self.spec_db_var = tk.StringVar(value=default_db_display)
         self.db_combo = ttk.Combobox(self.left_frm, textvariable=self.spec_db_var, width=15)
         hist_values = []
         if hasattr(self.main_app, "db_history_combo"):
@@ -5903,10 +6431,7 @@ class PrimerDesignDialog(tk.Toplevel):
         self.btn_browse_spec_db.grid(row=row, column=0, columnspan=2, sticky="e", padx=5, pady=5)
         row += 1
         
-        self.status_var = tk.StringVar(value="")
-        lbl_status = ttk.Label(self.left_frm, textvariable=self.status_var, foreground="blue", wrap=250)
-        lbl_status.grid(row=row, column=0, columnspan=2, sticky="ew", padx=5, pady=10)
-        row += 1
+
         
         self.btn_start = ttk.Button(
             self.left_frm, 
@@ -5921,14 +6446,18 @@ class PrimerDesignDialog(tk.Toplevel):
         # Optional locus-mapping BLAST panel. / 可选的位点定位 BLAST 面板。
         self.blast_param_frm = ttk.LabelFrame(self.right_frm, text=self.main_app.t("primer_mapping_title"), padding=20)
         
-        self.mapping_db_var = tk.StringVar(value=getattr(self.main_app, "_current_db_prefix", ""))
+        self.mapping_db_var = tk.StringVar(value=default_db_display)
         self.mapping_evalue_var = tk.StringVar(value="10")
         self.mapping_max_seqs_var = tk.StringVar(value="100")
-        self.mapping_program_var = tk.StringVar(value="blastn")
+        
+        default_prog = "blastn"
+        if hasattr(self.main_app, "prog_var"):
+            default_prog = self.main_app.prog_var.get()
+        self.mapping_program_var = tk.StringVar(value=default_prog)
         
         bp_row = 0
         ttk.Label(self.blast_param_frm, text=self.main_app.t("primer_mapping_program")).grid(row=bp_row, column=0, sticky="w", padx=5, pady=5)
-        prog_combo = ttk.Combobox(self.blast_param_frm, textvariable=self.mapping_program_var, values=["blastn"], state="readonly", width=15)
+        prog_combo = ttk.Combobox(self.blast_param_frm, textvariable=self.mapping_program_var, values=BLAST_PROGRAMS, state="readonly", width=15)
         prog_combo.grid(row=bp_row, column=1, sticky="w", padx=5, pady=5)
         bp_row += 1
         
@@ -5947,7 +6476,9 @@ class PrimerDesignDialog(tk.Toplevel):
             )
             if path:
                 prefix = format_path(os.path.splitext(path)[0])
-                self.mapping_db_var.set(prefix)
+                base = os.path.basename(prefix)
+                self._db_display_map[base] = prefix
+                self.mapping_db_var.set(base)
                 
         btn_browse_m = ttk.Button(db_frm, text=self.main_app.t("primer_browse_db"), command=browse_mapping_db)
         btn_browse_m.pack(side="left", padx=5)
@@ -6061,7 +6592,9 @@ class PrimerDesignDialog(tk.Toplevel):
         if not path: return
         prefix, ext = os.path.splitext(path)
         prefix = format_path(prefix)
-        self.spec_db_var.set(prefix)
+        base = os.path.basename(prefix)
+        self._db_display_map[base] = prefix
+        self.spec_db_var.set(base)
 
     def _on_query_changed(self, event):
         self._refresh_right_display()
@@ -6127,15 +6660,22 @@ class PrimerDesignDialog(tk.Toplevel):
         self._update_alignment()
 
     def _update_hit_list(self):
-        self.tree.delete(*self.tree.get_children())
-        self.tree_node_to_hsp = {}
-        
         q_id = self.active_query_var.get()
         if not q_id: return
+        
+        selected_hsp = self.selected_hsps.get(q_id)
+        if getattr(self, "_last_loaded_query_for_hit_list", None) == q_id and \
+           getattr(self, "_last_loaded_hsp_for_hit_list", None) == selected_hsp:
+            return
+            
+        self.tree.delete(*self.tree.get_children())
+        self.tree_node_to_hsp = {}
         
         q = [q for q in self.parsed_queries if q["query_id"] == q_id][0]
         if q.get("no_hits") or not q.get("hits"):
             self.tree.insert("", "end", text=f"({self.main_app.t('msg_not_found')})")
+            self._last_loaded_query_for_hit_list = q_id
+            self._last_loaded_hsp_for_hit_list = selected_hsp
             return
             
         from collections import defaultdict
@@ -6143,8 +6683,6 @@ class PrimerDesignDialog(tk.Toplevel):
         for hit in q["hits"]:
             grouped[hit["subject_id"]].append(hit)
             
-        selected_hsp = self.selected_hsps.get(q_id)
-        
         for sub_id, hits_list in grouped.items():
             gene_node = self.tree.insert("", "end", text=sub_id, open=True)
             for hsp in hits_list:
@@ -6163,16 +6701,26 @@ class PrimerDesignDialog(tk.Toplevel):
                     tags=tags
                 )
                 self.tree_node_to_hsp[hsp_node] = hsp
+                
+        self._last_loaded_query_for_hit_list = q_id
+        self._last_loaded_hsp_for_hit_list = selected_hsp
 
     def _update_graphic(self):
-        self.canvas.delete("all")
-        self.canvas_item_to_hsp = {}
-        
         q_id = self.active_query_var.get()
         if not q_id: return
         
+        selected_hsp = self.selected_hsps.get(q_id)
+        if getattr(self, "_last_loaded_query_for_graphic", None) == q_id and \
+           getattr(self, "_last_loaded_hsp_for_graphic", None) == selected_hsp:
+            return
+
+        self.canvas.delete("all")
+        self.canvas_item_to_hsp = {}
+        
         q = [q for q in self.parsed_queries if q["query_id"] == q_id][0]
         if q.get("no_hits") or not q.get("hits"):
+            self._last_loaded_query_for_graphic = q_id
+            self._last_loaded_hsp_for_graphic = selected_hsp
             return
             
         q_len = q.get("query_length", 100)
@@ -6247,19 +6795,31 @@ class PrimerDesignDialog(tk.Toplevel):
             
         total_h = y_offset + current_y_idx * spacing + 50
         self.canvas.config(scrollregion=(0, 0, width + 100, total_h))
+        self._last_loaded_query_for_graphic = q_id
+        self._last_loaded_hsp_for_graphic = selected_hsp
 
     def _update_alignment(self):
-        self.text.config(state="normal")
-        self.text.delete("1.0", "end")
-        
         q_id = self.active_query_var.get()
         if not q_id: return
+        
+        selected_hsp = self.selected_hsps.get(q_id)
+        g_idx = self.gene_indices.get(q_id, 0)
+        if getattr(self, "_last_loaded_query_for_align", None) == q_id and \
+           getattr(self, "_last_loaded_hsp_for_align", None) == selected_hsp and \
+           getattr(self, "_last_loaded_gene_idx_for_align", None) == g_idx:
+            return
+
+        self.text.config(state="normal")
+        self.text.delete("1.0", "end")
         
         q = [q for q in self.parsed_queries if q["query_id"] == q_id][0]
         if q.get("no_hits") or not q.get("hits"):
             self.gene_lbl.config(text="No Matches")
             self.text.insert("end", f"({self.main_app.t('msg_not_found')})")
             self.text.config(state="disabled")
+            self._last_loaded_query_for_align = q_id
+            self._last_loaded_hsp_for_align = selected_hsp
+            self._last_loaded_gene_idx_for_align = g_idx
             return
             
         hits = q["hits"]
@@ -6292,46 +6852,74 @@ class PrimerDesignDialog(tk.Toplevel):
             self.text.insert("end", hsp["alignment_text"] + "\n\n")
             
         self.text.config(state="disabled")
+        self._last_loaded_query_for_align = q_id
+        self._last_loaded_hsp_for_align = selected_hsp
+        self._last_loaded_gene_idx_for_align = g_idx
 
     def _on_start_primer_design(self):
+        design_mode = self.design_mode_combo.get()
+        is_sgrna_mode = (design_mode == self.main_app.t("primer_design_mode_sgrna") or design_mode == "sgRNA 设计" or design_mode == "sgRNA Design")
+        
+        product_mode = self.product_mode_combo.get()
+        unlimited_product = (product_mode == self.main_app.t("primer_product_mode_unlimited"))
+        is_relative = (product_mode == self.main_app.t("primer_product_mode_rel"))
+        
         try:
-            min_tm = float(self.min_tm_var.get())
-            opt_tm = float(self.opt_tm_var.get())
-            max_tm = float(self.max_tm_var.get())
+            min_tm = float(self.min_tm_var.get()) if not is_sgrna_mode else 0.0
+            opt_tm = float(self.opt_tm_var.get()) if not is_sgrna_mode else 0.0
+            max_tm = float(self.max_tm_var.get()) if not is_sgrna_mode else 0.0
             min_gc = float(self.min_gc_var.get())
             max_gc = float(self.max_gc_var.get())
             min_len = int(self.min_len_var.get())
             max_len = int(self.max_len_var.get())
-            min_product_offset = int(self.min_product_var.get())
-            max_product_offset = int(self.max_product_var.get())
-            flank_len = int(self.flank_len_var.get())
-            max_dimer = int(self.max_dimer_var.get())
-            max_tm_diff = float(self.max_tm_diff_var.get())
+            
+            if is_sgrna_mode:
+                min_product_offset = 0
+                max_product_offset = 0
+                flank_len = int(self.flank_len_var.get())
+                max_dimer = 99
+                max_tm_diff = 99.0
+            elif unlimited_product:
+                min_product_offset = 0
+                max_product_offset = 0
+                flank_len = int(self.flank_len_var.get())
+                max_dimer = int(self.max_dimer_var.get())
+                max_tm_diff = 99.0
+            else:
+                min_product_offset = int(self.min_product_var.get())
+                max_product_offset = int(self.max_product_var.get())
+                flank_len = int(self.flank_len_var.get())
+                max_dimer = int(self.max_dimer_var.get())
+                max_tm_diff = float(self.max_tm_diff_var.get())
         except ValueError:
             messagebox.showerror(self.main_app.t("run_status_fail"), "Please enter valid numeric parameters.")
             return
             
         run_specificity = self.enable_specificity_var.get()
-        spec_db = self.spec_db_var.get().strip()
+        spec_db_val = self.spec_db_var.get().strip()
+        spec_db = self._db_display_map.get(spec_db_val, spec_db_val)
         if run_specificity and not spec_db:
             messagebox.showerror(self.main_app.t("run_status_fail"), self.main_app.t("msg_run_no_db"))
             return
             
+        self._is_cancelled = False
+        self._proc_store = []
         self.btn_start.config(state="disabled")
+        self.btn_stop_design.config(state="normal")
+        self.progress.start(10)
         self.status_var.set(self.main_app.t("primer_design_running" if run_specificity else "primer_design_only_running"))
         
-        db_prefix = self.mapping_db_var.get().strip() if hasattr(self, "mapping_db_var") else ""
+        db_val = self.mapping_db_var.get().strip() if hasattr(self, "mapping_db_var") else ""
+        db_prefix = self._db_display_map.get(db_val, db_val)
         if not db_prefix:
             db_prefix = getattr(self.main_app, "_current_db_prefix", "")
-        
-        product_mode = self.product_mode_combo.get()
-        is_relative = (product_mode == self.main_app.t("primer_product_mode_rel"))
-        
+            
         try:
             config_data = load_all_config_data()
             if "primer_params" not in config_data or not isinstance(config_data["primer_params"], dict):
                 config_data["primer_params"] = {}
                 
+            p_mode_str = "unlimited" if unlimited_product else ("relative" if is_relative else "absolute")
             config_data["primer_params"].update({
                 "min_tm": str(min_tm),
                 "opt_tm": str(opt_tm),
@@ -6346,16 +6934,93 @@ class PrimerDesignDialog(tk.Toplevel):
                 "max_dimer": str(max_dimer),
                 "max_tm_diff": str(max_tm_diff),
                 "enable_specificity": "1" if run_specificity else "0",
-                "product_mode": "relative" if is_relative else "absolute",
+                "product_mode": p_mode_str,
+                "high_risk_threshold": self.high_risk_threshold_var.get(),
+                "max_3end_gc": self.max_3end_gc_var.get(),
             })
             save_all_config_data(config_data)
         except Exception as e:
             logger.error(f"Failed to save primer design parameters: {e}")
-        
+            
+        self.main_app.last_primer_params = {
+            "min_tm": min_tm,
+            "opt_tm": opt_tm,
+            "max_tm": max_tm,
+            "min_gc": min_gc,
+            "max_gc": max_gc,
+            "min_len": min_len,
+            "max_len": max_len,
+            "min_product_offset": min_product_offset,
+            "max_product_offset": max_product_offset,
+            "flank_len": flank_len,
+            "max_dimer": max_dimer,
+            "max_tm_diff": max_tm_diff,
+            "run_specificity": run_specificity,
+            "max_3end_gc": int(self.max_3end_gc_var.get()) if self.max_3end_gc_var.get().strip().isdigit() else 3,
+            "spec_db": spec_db,
+            "db_prefix": db_prefix,
+            "product_mode": product_mode,
+            "unlimited_product": unlimited_product,
+            "is_sgrna_mode": is_sgrna_mode,
+            "is_relative": is_relative,
+            "query_f_ranges": dict(self.query_f_ranges),
+            "query_r_ranges": dict(self.query_r_ranges),
+            "selected_hsps": dict(self.selected_hsps),
+            "parsed_queries": list(self.parsed_queries),
+        }
+
         def run_design_thread():
             try:
                 designed_data = []
+                all_rust_logs = []  # Accumulate all Rust stderr for raw output display
+                
+                import json
+                import subprocess
+                import shutil
+                import threading
+                
+                rust_bin = detect_rust_binary()
+                if not rust_bin:
+                    raise FileNotFoundError("primer-designer binary not found!")
+                
+                def run_rust_cli(args):
+                    proc = subprocess.Popen(
+                        [rust_bin] + args,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        bufsize=1,
+                        universal_newlines=True
+                    )
+                    if self._proc_store is not None:
+                        self._proc_store.append(proc)
+                        
+                    stderr_lines = []
+                    def read_stderr():
+                        for line in proc.stderr:
+                            line_str = line.strip()
+                            if line_str:
+                                logger.info(f"[Rust] {line_str}")
+                                stderr_lines.append(line)
+                                all_rust_logs.append(line)
+                                self.after(0, lambda msg=line_str: self.status_var.set(msg))
+                    
+                    t = threading.Thread(target=read_stderr)
+                    t.start()
+                    
+                    stdout = proc.stdout.read()
+                    t.join()
+                    proc.wait()
+                    
+                    if self._proc_store is not None and proc in self._proc_store:
+                        self._proc_store.remove(proc)
+                    if proc.returncode != 0:
+                        err_msg = "".join(stderr_lines)
+                        raise RuntimeError(f"Rust CLI failed with exit code {proc.returncode}: {err_msg}")
+                    return stdout
+
                 for q_idx, q in enumerate(self.parsed_queries):
+                    if self._is_cancelled:
+                        return
                     q_id = q["query_id"]
                     hsp = self.selected_hsps.get(q_id)
                     query_seq = self.main_app.current_query_seqs.get(q_id, "")
@@ -6418,31 +7083,118 @@ class PrimerDesignDialog(tk.Toplevel):
                     r_end_template = map_query_rel_to_template(r_range_high, q_start_pos, query_length, target_start, len(template_seq))
                     
                     design_stats = {}
-                    pairs = design_primers(template_seq, target_start, target_end,
-                                           min_tm=min_tm, opt_tm=opt_tm, max_tm=max_tm,
-                                           min_gc=min_gc, max_gc=max_gc,
-                                           min_len=min_len, max_len=max_len,
-                                           min_product=min_product, max_product=max_product,
-                                           max_dimer=max_dimer,
-                                           f_range=(f_start_template, f_end_template),
-                                           r_range=(r_start_template, r_end_template),
-                                           max_tm_diff=max_tm_diff,
-                                           max_pairs=PRIMER_SPECIFICITY_PAIR_LIMIT,
-                                           max_seconds=PRIMER_DESIGN_QUERY_TIME_LIMIT_SEC,
-                                           stats=design_stats)
-                                           
-                    filtered_pairs = pairs
                     
-                    for p in filtered_pairs:
-                        sub_F_start, f_start_abs = map_template_index_to_absolute(p["F_start"], all_segments)
-                        sub_F_end, f_end_abs = map_template_index_to_absolute(p["F_end"] - 1, all_segments)
-                        sub_R_start, r_start_abs = map_template_index_to_absolute(p["R_start"], all_segments)
-                        sub_R_end, r_end_abs = map_template_index_to_absolute(p["R_end"] - 1, all_segments)
-                        
-                        p["F_start_abs"] = format_absolute_coord(sub_F_start, f_start_abs, subject_id)
-                        p["F_end_abs"] = format_absolute_coord(sub_F_end, f_end_abs, subject_id)
-                        p["R_start_abs"] = format_absolute_coord(sub_R_start, r_start_abs, subject_id)
-                        p["R_end_abs"] = format_absolute_coord(sub_R_end, r_end_abs, subject_id)
+                    # 1. Write configuration JSON
+                    mode_str = "sgrna" if is_sgrna_mode else ("unlimited" if unlimited_product else "pairs")
+                    config_data = {
+                        "sequence": template_seq,
+                        "mode": mode_str,
+                        "min_len": min_len,
+                        "max_len": max_len,
+                        "min_tm": min_tm,
+                        "opt_tm": opt_tm,
+                        "max_tm": max_tm,
+                        "min_gc": min_gc,
+                        "max_gc": max_gc,
+                        "max_dimer": max_dimer,
+                        "min_product": min_product,
+                        "max_product": max_product,
+                        "max_tm_diff": max_tm_diff,
+                        "target_start": target_start,
+                        "target_end": target_end,
+                        "f_range": [f_start_template, f_end_template],
+                        "r_range": [r_start_template, r_end_template],
+                        "target_in_seg": self.target_in_seg_var.get() if is_sgrna_mode else None,
+                        "run_specificity": run_specificity,
+                        "target_subject_id": subject_id,
+                        "start_extract": start_extract,
+                        "end_extract": end_extract,
+                        "sbjct_min": sbjct_min,
+                        "sbjct_max": sbjct_max,
+                        "db_path": spec_db,
+                        "high_risk_threshold": int(self.high_risk_threshold_var.get()),
+                        "max_3end_gc": int(self.max_3end_gc_var.get()) if self.max_3end_gc_var.get().strip().isdigit() else 3
+                    }
+
+                    tmp_dir = tempfile.gettempdir()
+                    config_path = os.path.join(tmp_dir, f"pd_input_{q_id}.json")
+                    results_path = os.path.join(tmp_dir, f"pd_results_{q_id}.json")
+
+                    valid_sgrnas = []
+                    valid_forward = []
+                    valid_reverse = []
+                    valid_pairs = []
+
+                    try:
+                        with open(config_path, "w", encoding="utf-8") as f:
+                            json.dump(config_data, f, indent=4)
+
+                        blastn_bin = shutil.which("blastn") or "blastn"
+                        run_rust_cli([
+                            "design",
+                            "--input", config_path,
+                            "--output", results_path,
+                            "--blastn-path", blastn_bin
+                        ])
+
+                        # Load final results from Rust JSON
+                        with open(results_path, "r", encoding="utf-8") as f:
+                            raw_results = json.load(f)
+                        raw_results = normalize_rust_design_results(raw_results, mode_str)
+
+                        # Post-process coordinates in Python
+                        if is_sgrna_mode:
+                            valid_sgrnas = raw_results
+                            for sg in valid_sgrnas:
+                                sub_start, start_abs = map_template_index_to_absolute(sg["start"], all_segments)
+                                sub_end, end_abs = map_template_index_to_absolute(sg["end"] - 1, all_segments)
+                                sg["start_abs"] = format_absolute_coord(sub_start, start_abs, subject_id)
+                                sg["end_abs"] = format_absolute_coord(sub_end, end_abs, subject_id)
+                        elif unlimited_product:
+                            valid_forward = raw_results.get("forward", [])
+                            valid_reverse = raw_results.get("reverse", [])
+                            for p in valid_forward:
+                                sub_start, start_abs = map_template_index_to_absolute(p["start"], all_segments)
+                                sub_end, end_abs = map_template_index_to_absolute(p["end"] - 1, all_segments)
+                                p["start_abs"] = format_absolute_coord(sub_start, start_abs, subject_id)
+                                p["end_abs"] = format_absolute_coord(sub_end, end_abs, subject_id)
+                            for p in valid_reverse:
+                                sub_start, start_abs = map_template_index_to_absolute(p["start"], all_segments)
+                                sub_end, end_abs = map_template_index_to_absolute(p["end"] - 1, all_segments)
+                                p["start_abs"] = format_absolute_coord(sub_start, start_abs, subject_id)
+                                p["end_abs"] = format_absolute_coord(sub_end, end_abs, subject_id)
+                        else:
+                            valid_pairs = raw_results
+                            for idx, pair in enumerate(valid_pairs):
+                                sub_F_start, f_start_abs = map_template_index_to_absolute(pair["F_start"], all_segments)
+                                sub_F_end, f_end_abs = map_template_index_to_absolute(pair["F_end"] - 1, all_segments)
+                                sub_R_start, r_start_abs = map_template_index_to_absolute(pair["R_start"], all_segments)
+                                sub_R_end, r_end_abs = map_template_index_to_absolute(pair["R_end"] - 1, all_segments)
+                                pair["F_start_abs"] = format_absolute_coord(sub_F_start, f_start_abs, subject_id)
+                                pair["F_end_abs"] = format_absolute_coord(sub_F_end, f_end_abs, subject_id)
+                                pair["R_start_abs"] = format_absolute_coord(sub_R_start, r_start_abs, subject_id)
+                                pair["R_end_abs"] = format_absolute_coord(sub_R_end, r_end_abs, subject_id)
+                                
+                                # Setup off-targets
+                                pair["off_target_sites"] = pair.get("off_target_sites", 0)
+                                pair["off_targets"] = pair.get("off_targets", [])
+
+                        # Read and clean up the temp blast.txt file
+                        blast_raw_output_data = ""
+                        blast_txt_path = results_path + ".blast.txt"
+                        if os.path.exists(blast_txt_path):
+                            try:
+                                with open(blast_txt_path, "r", encoding="utf-8") as f_b:
+                                    blast_raw_output_data = f_b.read()
+                                os.remove(blast_txt_path)
+                            except Exception as eb:
+                                logger.error(f"Error reading/removing blast raw output file: {eb}")
+                    finally:
+                        # Clean up temp files
+                        for path in [config_path, results_path]:
+                            if os.path.exists(path):
+                                try: os.remove(path)
+                                except Exception: pass
                         
                     designed_data.append({
                         "query_idx": q_idx,
@@ -6458,6 +7210,7 @@ class PrimerDesignDialog(tk.Toplevel):
                         "target_start_rel": target_start,
                         "target_end_rel": target_end,
                         "design_stats": design_stats,
+                        "blast_raw_output": blast_raw_output_data,
                         "all_segments": [
                             {
                                 "subject_id": seg["subject_id"],
@@ -6467,103 +7220,132 @@ class PrimerDesignDialog(tk.Toplevel):
                                 "length": seg["length"]
                             } for seg in all_segments
                         ],
-                        "pairs": filtered_pairs
+                        "is_sgrna": is_sgrna_mode,
+                        "is_unlimited": unlimited_product,
+                        "high_risk_threshold": int(self.high_risk_threshold_var.get()),
+                        "sgrnas": valid_sgrnas,
+                        "forward_primers": valid_forward,
+                        "reverse_primers": valid_reverse,
+                        "pairs": valid_pairs
                     })
-                    
-                primers_to_check = []
+
+                if self._is_cancelled:
+                    return
+
+                # Generate detailed alignment text report for raw output tab
+                report_lines = []
+                report_lines.append("\n" + "="*80 + "\n")
+                report_lines.append("          PRIMER DESIGN & SPECIFICITY BLAST ALIGNMENT REPORT\n")
+                report_lines.append("="*80 + "\n\n")
+                
                 for item in designed_data:
-                    q_idx_val = item["query_idx"]
-                    for p_idx, pair in enumerate(item["pairs"]):
-                        primers_to_check.append((f"Q_{q_idx_val}_P_{p_idx}_F", pair["F_seq"]))
-                        primers_to_check.append((f"Q_{q_idx_val}_P_{p_idx}_R", pair["R_seq"]))
-                        
-                if not primers_to_check:
-                    self.after(0, lambda: self._on_design_complete(designed_data, None))
-                    return
-
-                if not run_specificity:
-                    self.after(0, lambda: self._on_design_complete(designed_data, None))
-                    return
-
-                self.after(0, lambda: self.status_var.set(self.main_app.t("primer_design_running")))
-                    
-                tmp_fasta = tempfile.NamedTemporaryFile(mode="w", suffix=".fasta", delete=False, encoding="utf-8")
-                for name, seq in primers_to_check:
-                    tmp_fasta.write(f">{name}\n{seq}\n")
-                tmp_fasta.close()
+                    q_id = item.get("query_id", "unknown")
+                    report_lines.append(f"Query: {q_id}\n")
+                    if item.get("is_sgrna"):
+                        for sg_idx, sg in enumerate(item.get("sgrnas", [])):
+                            report_lines.append(f"  sgRNA {sg_idx+1}: 5'-{sg['seq']}-3'  PAM: {sg['pam']}  Tm: {sg['tm']:.1f} C\n")
+                            for h_idx, h in enumerate(sg.get("hits", [])):
+                                report_lines.append(f"    Hit {h_idx+1}: {h.get('subject_id','?')} {h.get('sstart','?')}-{h.get('send','?')} Ident: {h.get('pident','?')}% Score: {h.get('bitscore','?')}\n")
+                    elif item.get("is_unlimited"):
+                        report_lines.append("  Upstream Primers:\n")
+                        for idx, p in enumerate(item.get("forward_primers", [])):
+                            report_lines.append(f"    UP {idx+1}: 5'-{p['seq']}-3'  Tm: {p['tm']:.1f} C\n")
+                            for h_idx, h in enumerate(p.get("hits", [])):
+                                report_lines.append(f"      Hit {h_idx+1}: {h.get('subject_id','?')} {h.get('sstart','?')}-{h.get('send','?')} Ident: {h.get('pident','?')}% Score: {h.get('bitscore','?')}\n")
+                        report_lines.append("  Downstream Primers:\n")
+                        for idx, p in enumerate(item.get("reverse_primers", [])):
+                            report_lines.append(f"    DN {idx+1}: 5'-{p['seq']}-3'  Tm: {p['tm']:.1f} C\n")
+                            for h_idx, h in enumerate(p.get("hits", [])):
+                                report_lines.append(f"      Hit {h_idx+1}: {h.get('subject_id','?')} {h.get('sstart','?')}-{h.get('send','?')} Ident: {h.get('pident','?')}% Score: {h.get('bitscore','?')}\n")
+                    else:
+                        for idx, pair in enumerate(item.get("pairs", [])):
+                            report_lines.append(f"  Pair {idx+1} (Product Size: {pair['product_len']} bp):\n")
+                            report_lines.append(f"    Forward: 5'-{pair['F_seq']}-3'  Tm: {pair['F_tm']:.1f} C  GC: {pair['F_gc']:.1f}%\n")
+                            report_lines.append(f"    Reverse: 5'-{pair['R_seq']}-3'  Tm: {pair['R_tm']:.1f} C  GC: {pair['R_gc']:.1f}%\n")
+                            
+                            f_hits = pair.get("F_hits", [])
+                            if f_hits:
+                                report_lines.append("    Forward Hits Alignments:\n")
+                                for h_idx, h in enumerate(f_hits):
+                                    formatted_h = format_alignment_hit(h, "Forward", pair["F_len"])
+                                    report_lines.append(f"      Hit {h_idx+1}:\n" + "\n".join("      " + l for l in formatted_h.splitlines()) + "\n")
+                            r_hits = pair.get("R_hits", [])
+                            if r_hits:
+                                report_lines.append("    Reverse Hits Alignments:\n")
+                                for h_idx, h in enumerate(r_hits):
+                                    formatted_h = format_alignment_hit(h, "Reverse", pair["R_len"])
+                                    report_lines.append(f"      Hit {h_idx+1}:\n" + "\n".join("      " + l for l in formatted_h.splitlines()) + "\n")
                 
-                success, output = run_blast_search("blastn", tmp_fasta.name, spec_db, evalue="1000",
-                                                   max_target_seqs="250", matrix="BLOSUM62",
-                                                   extra_args_str=None, short_seq_mode=True,
-                                                   remote=False, proc_store=None)
-                try: os.remove(tmp_fasta.name)
-                except Exception: pass
+                # 拼接所有的真实 BLAST Tabular 原始输出
+                blast_raw_combined = []
+                blast_raw_combined.append("qseqid\tsseqid\tpident\tlength\tmismatch\tgaps\tqstart\tqend\tsstart\tsend\tevalue\tbitscore\tqlen\tnident\tqseq\tsseq\n")
                 
-                self.after(0, lambda: self.after(0, lambda: self._on_design_complete(designed_data, output if success else None)))
+                for item in designed_data:
+                    raw_text = item.get("blast_raw_output", "")
+                    if raw_text.strip():
+                        blast_raw_combined.append(raw_text)
+                
+                real_blast_raw = "".join(blast_raw_combined)
+                
+                rust_stderr = "".join(all_rust_logs) if all_rust_logs else self.main_app.t("primer_design_rust_done")
+                combined_output = real_blast_raw + "\n\n" + "="*80 + "\n          RUST LOGS & ALIGNMENT SUMMARY\n" + "="*80 + "\n\n" + rust_stderr + "\n" + "".join(report_lines)
+                self.after(0, lambda: self._on_design_complete(designed_data, combined_output))
             except Exception as e:
-                def handle_err(err_msg):
+                if self._is_cancelled:
+                    return
+                err_str = str(e)
+                def handle_err():
                     self.btn_start.config(state="normal")
-                    self.status_var.set(f"Error: {err_msg}")
-                    messagebox.showerror(self.main_app.t("run_status_fail"), f"Primer design failed:\n{err_msg}")
-                self.after(0, lambda: handle_err(str(e)))
+                    self.btn_stop_design.config(state="disabled")
+                    self.progress.stop()
+                    self.status_var.set(f"Error: {err_str}")
+                    self.lift()
+                    self.attributes("-topmost", True)
+                    messagebox.showerror(self.main_app.t("run_status_fail"), f"Primer design failed:\n{err_str}", parent=self)
+                    self.attributes("-topmost", False)
+                self.after(0, handle_err)
                 
         threading.Thread(target=run_design_thread, daemon=True).start()
 
     def _on_design_complete(self, designed_data, blast_output):
-        has_primers = any(len(item.get("pairs", [])) > 0 for item in designed_data)
+        if self._is_cancelled:
+            return
+            
+        self.progress.stop()
+        self.btn_stop_design.config(state="disabled")
+        self.btn_start.config(state="normal")
+        
+        has_primers = False
+        for item in designed_data:
+            if item.get("is_sgrna"):
+                if len(item.get("sgrnas", [])) > 0:
+                    has_primers = True
+            elif item.get("is_unlimited"):
+                if len(item.get("forward_primers", [])) > 0 or len(item.get("reverse_primers", [])) > 0:
+                    has_primers = True
+            else:
+                if len(item.get("pairs", [])) > 0:
+                    has_primers = True
+                    
         if not has_primers:
             timed_out = any(item.get("design_stats", {}).get("timed_out") for item in designed_data)
             def handle_no_primers():
                 self.btn_start.config(state="normal")
+                self.btn_stop_design.config(state="disabled")
+                self.progress.stop()
                 self.status_var.set("Primer design timed out." if timed_out else "No primers designed.")
+                self.lift()
+                self.attributes("-topmost", True)
                 messagebox.showwarning(
                     self.main_app.t("primer_design_timeout_title" if timed_out else "primer_design_failed_title"),
-                    self.main_app.t("primer_design_timeout_msg" if timed_out else "primer_design_failed_msg")
+                    self.main_app.t("primer_design_timeout_msg" if timed_out else "primer_design_failed_msg"),
+                    parent=self
                 )
+                self.attributes("-topmost", False)
             self.after(0, handle_no_primers)
             return
             
-        for item in designed_data:
-            for pair in item.get("pairs", []):
-                pair.setdefault("F_hits", [])
-                pair.setdefault("R_hits", [])
-                pair.setdefault("off_target_sites", 0)
-                pair.setdefault("off_targets", [])
 
-        if blast_output:
-            parsed_spec = parse_blast_text(blast_output)
-            spec_map = {}
-            if parsed_spec:
-                for q in parsed_spec:
-                    spec_map[q["query_id"]] = q.get("hits", [])
-                    
-            for item in designed_data:
-                q_idx_val = item["query_idx"]
-                target_sub = item["target_subject_id"]
-                t_start = item["target_start_abs"]
-                t_end = item["target_end_abs"]
-                
-                valid_pairs = []
-                for p_idx, pair in enumerate(item["pairs"]):
-                    f_name = f"Q_{q_idx_val}_P_{p_idx}_F"
-                    r_name = f"Q_{q_idx_val}_P_{p_idx}_R"
-                    
-                    f_hits = spec_map.get(f_name, [])
-                    r_hits = spec_map.get(r_name, [])
-                    
-                    pair["F_hits"] = f_hits
-                    pair["R_hits"] = r_hits
-                    
-                    products = count_off_target_amplifications(p_idx, f_hits, r_hits, target_sub, t_start, t_end)
-                    off_targets = [p for p in products if not p["is_target"]]
-                    
-                    pair["off_target_sites"] = len(off_targets)
-                    pair["off_targets"] = off_targets
-                    
-                    valid_pairs.append(pair)
-                    
-                valid_pairs.sort(key=lambda p: (p["off_target_sites"], p["score"]))
-                item["pairs"] = valid_pairs
                 
         self.main_app.is_primer_design_project = True
         self.main_app.primer_design_results = designed_data
@@ -6573,6 +7355,23 @@ class PrimerDesignDialog(tk.Toplevel):
         self.main_app.right_notebook.select(self.main_app.summary_tab)
         self.main_app._set_raw_text_content(blast_output or "No specificity check BLAST results.")
         
+        self.destroy()
+
+    def _on_stop_primer_design(self):
+        self._is_cancelled = True
+        if self._proc_store:
+            for proc in self._proc_store:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+        self.btn_start.config(state="normal")
+        self.btn_stop_design.config(state="disabled")
+        self.status_var.set("Primer design cancelled.")
+        self.progress.stop()
+
+    def _on_dialog_close(self):
+        self._on_stop_primer_design()
         self.destroy()
 
 
